@@ -1,7 +1,7 @@
 /* Setas nos cantos de baixo para passar de uma ferramenta para outra.
    Para incluir uma nova, some a pasta e o nome aqui e ponha <script src="../nav.js"></script> no fim da página. */
 {
-const T=[['','Início'],['maestro','Maestro'],['moldura','Moldura'],['scanner','Scanner'],['mapa','Mapa'],['detector','Detector']];
+const T=[['','Início'],['maestro','Maestro'],['scanner','Scanner'],['mapa','Mapa'],['detector','Detector'],['libras','Libras']];
 const here=Math.max(0,T.findIndex(t=>t[0]&&location.pathname.split('/').includes(t[0]))),$=i=>document.getElementById(i);
 const mem={get(){try{const v=sessionStorage.getItem('cam');sessionStorage.removeItem('cam');return v}catch(e){}},set(){try{sessionStorage.setItem('cam','1')}catch(e){}}};
 {
@@ -15,6 +15,8 @@ const mem={get(){try{const v=sessionStorage.getItem('cam');sessionStorage.remove
     const s=$('v')&&$('v').srcObject;if(s&&s.active){mem.set();s.getTracks().forEach(k=>k.stop())}location.href=(here?'../':'')+(t[0]?t[0]+'/':'')||'./'};
   for(const[id,step,word,d]of[['prev',-1,'Anterior','M15 5l-7 7 7 7'],['next',1,'Próxima','M9 5l7 7-7 7']]){const t=T[(here+step+T.length)%T.length],b=document.createElement('button');
     b.id=id;b.className='nav';b.title=word+': '+t[1];b.setAttribute('aria-label',b.title);b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;b.onclick=()=>go(t);document.body.append(b)}
+  /* o título da janela de abertura recolhe e abre a janela */
+  const h=here&&$('home')&&$('home').querySelector('h1');if(h)h.onclick=()=>$('home').classList.toggle('min');
   if(here&&mem.get()&&$('cam')){const w=document.createElement('div');w.id='who';w.textContent=T[here][1];document.body.append(w);setTimeout(()=>w.style.opacity=0,1300);setTimeout(()=>w.remove(),1800);$('cam').click()}
 }
 }

@@ -40,3 +40,5 @@ label{background:var(--cinza)!important;color:#000;border-radius:0!important;box
 /* setas entre as páginas */
 .nav{background:var(--cinza)!important;border:0!important;border-radius:0!important;box-shadow:var(--alto)}.nav svg{stroke:#000!important;stroke-linecap:square!important;stroke-linejoin:miter!important;shape-rendering:crispEdges}
 #who{background:var(--azul)!important;color:#fff!important;border-radius:0!important;font-family:var(--pixel)!important}
+#home h1{cursor:pointer}#home.min>*:not(h1){display:none}#home.min{padding-bottom:4px!important}#home.min h1{margin:0}
+#tools:has(button:nth-child(6)) button{width:40px!important;height:42px!important}#tools:has(button:nth-child(6)){padding:4px!important;gap:2px!important}

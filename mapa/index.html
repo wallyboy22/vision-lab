@@ -44,13 +44,14 @@ p{margin:0 0 16px;max-width:34em}
 </style><link rel="stylesheet" href="../retro.css"></head><body>
 <video id="v" playsinline muted></video><canvas id="c"></canvas>
 <section id="home"><h1>Mapa</h1>
-<p>Navegue pelo MapBiomas com as mãos no ar. Uma pinça arrasta, duas pinças dão zoom. Mão aberta e inclinada para o lado troca o ano.</p>
+<p>Gire o globo com as mãos no ar e entre no MapBiomas. Uma pinça gira ou arrasta, duas pinças dão zoom. Mão aberta e inclinada para o lado troca o ano.</p>
 <div class="row"><button class="main" id="cam">Abrir câmera</button><button id="touch">Usar na tela</button></div></section>
 <div id="msg" role="status" hidden></div>
 <div id="info" hidden><b id="yr"></b><i id="sw" hidden></i><span id="cls"></span></div>
 <p id="src" hidden>MapBiomas (CC-BY-SA), <a href="https://source.coop/tristangruppwri/mapbiomas">Source Cooperative</a>, Esri</p>
-<div id="bar" hidden><div id="years"></div><div id="tools"><button id="home2" aria-label="Ver o Brasil inteiro" title="Ver o Brasil inteiro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7M6 10v10h12V10"/></svg></button><button id="fx" aria-label="Trocar camada" title="Trocar camada"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 3 9l9 5 9-5zM3 14l9 5 9-5"/></svg></button><button id="rec" aria-label="Gravar" title="Gravar"><i></i><b id="sec"></b></button><button id="flip" aria-label="Virar câmera" title="Virar câmera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 3v5h-5M20 15a8 8 0 0 1-14 3l-2-2M4 21v-5h5"/></svg></button><button id="see" aria-label="Mostrar a câmera atrás" title="Mostrar a câmera atrás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+<div id="bar" hidden><div id="years"></div><div id="tools"><button id="home2" aria-label="Globo ou Brasil" title="Globo ou Brasil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M12 3c-6 5-6 13 0 18M12 3c6 5 6 13 0 18"/><circle cx="12" cy="12" r="9"/></svg></button><button id="fx" aria-label="Trocar camada" title="Trocar camada"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 3 9l9 5 9-5zM3 14l9 5 9-5"/></svg></button><button id="rec" aria-label="Gravar" title="Gravar"><i></i><b id="sec"></b></button><button id="flip" aria-label="Virar câmera" title="Virar câmera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 3v5h-5M20 15a8 8 0 0 1-14 3l-2-2M4 21v-5h5"/></svg></button><button id="see" aria-label="Mostrar a câmera atrás" title="Mostrar a câmera atrás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="term" aria-label="Esconder o painel" title="Esconder o painel" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM7 9l3 3-3 3M12 15h5"/></svg></button></div></div>
 <div id="take" hidden><video id="tv" playsinline controls loop></video><div class="row"><button class="main" id="back">Voltar para a câmera</button></div></div>
+<script src="globo.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),v=$('v'),c=$('c'),g=c.getContext('2d');
@@ -79,10 +80,13 @@ const RGB=new Uint32Array(256);for(const k in CLS){const n=parseInt(CLS[k][1],16
 /* ---- projeção: mundo de 0 a 1 em Mercator ---- */
 const mx=l=>(l+180)/360,my=l=>.5-Math.log(Math.tan(Math.PI/4+l*Math.PI/360))/2/Math.PI,lat=y=>Math.atan(Math.sinh(Math.PI*(1-2*y)))*180/Math.PI,lon=x=>x*360-180;
 const view={x:mx(-54),y:my(-14.5),z:3.7},scale=()=>256*2**view.z,toW=(px,py)=>({x:view.x+(px-W/2)/scale(),y:view.y+(py-H/2)/scale()});
-const fit=()=>{view.x=mx(-54);view.y=my(-14.5);view.z=Math.min(Math.log2(W/256/.125),Math.log2(H/256/.17))};
-const clampV=()=>{view.z=Math.min(20,Math.max(2.5,view.z));view.x=Math.min(mx(-28),Math.max(mx(-80),view.x));view.y=Math.min(my(-38),Math.max(my(10),view.y))};
-const move=(dx,dy)=>{view.x-=dx/scale();view.y-=dy/scale();clampV()};
-function zoomAt(k,px,py){const a=toW(px,py);view.z+=Math.log2(k);clampV();const b=toW(px,py);view.x+=a.x-b.x;view.y+=a.y-b.y;clampV()}
+const fit=()=>{view.x=mx(-54);view.y=my(-14.5);voo=null;view.z=Math.min(Math.log2(W/256/.125),Math.log2(H/256/.17))};
+/* ---- globo: afastando o zoom, o mapa vira esfera. O raio é o que dá a mesma escala do mapa plano no centro ---- */
+let globo=null;try{globo=criarGlobo()}catch(e){console.error(e)}
+const plano=()=>{if(!globo)return 1;const u=Math.min(1,Math.max(0,(view.z-2.75)/.6));return u*u*(3-2*u)},raio=()=>scale()/2/Math.PI*(1+(1/Math.cos(lat(view.y)*Math.PI/180)-1)*plano()),centro={x:0,y:0,ax:0,ay:0},giro={x:0,y:0};
+const clampV=()=>{view.z=Math.min(20,Math.max(globo?1.1:2.5,view.z));view.x-=Math.floor(view.x);view.y=Math.min(.86,Math.max(.14,view.y))};
+function move(dx,dy){if(plano()<.5){const k=180/Math.PI/raio(),la=Math.max(-72,Math.min(72,lat(view.y)+dy*k));view.x-=dx*k/360/Math.max(.35,Math.cos(la*Math.PI/180));view.y=my(la);giro.x=giro.x*.5+dx*.5;giro.y=giro.y*.5+dy*.5}else{view.x-=dx/scale();view.y-=dy/scale()}clampV()}
+function zoomAt(k,px,py){if(plano()<.5){view.z+=Math.log2(k);clampV();centro.ax=px-W/2;centro.ay=py-H/2;return}const a=toW(px,py);view.z+=Math.log2(k);clampV();const b=toW(px,py);view.x+=a.x-b.x;view.y+=a.y-b.y;clampV()}
 /* ---- blocos do mapa ---- */
 let year=2024,layer=0,mix=1;const tiles=new Map(),queue=[];let busy=0,fail={sat:0,bio:0},okb=0;
 const files={},file=y=>files[y]||(files[y]=(async()=>{if(!self.GeoTIFF)await new Promise((ok,no)=>{const e=document.createElement('script');e.src='https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js';e.onload=ok;e.onerror=()=>no(new Error('geotiff.js'));document.head.append(e)});return GeoTIFF.fromUrl(COG(y),{blockSize:131072,cacheSize:200})})().catch(e=>{delete files[y];throw e}));
@@ -105,6 +109,7 @@ function drawLayer(kind,yr,max){const z=Math.min(max,Math.max(2,Math.round(view.
   g.imageSmoothingEnabled=true}
 function classAt(px,py){const w=toW(px,py);for(let z=13;z>=2;z--){const n=2**z,t=tiles.get('bio'+year+'/'+z+'/'+Math.floor(w.x*n)+'/'+Math.floor(w.y*n));if(t&&t.k){const i=(w.x*n%1)*256|0,j=(w.y*n%1)*256|0;return t.k[j*256+i]}}return 0}
 /* ---- mãos: uma pinça arrasta, duas dão zoom, mão aberta inclinada troca o ano ---- */
+let voo=null;
 let hs=[],pins=[],prev=null,tilt=0,tiltAt=0,mem=[];
 const gap=(a,b)=>Math.hypot((a.x-b.x)*W,(a.y-b.y)*H);
 function see(){
@@ -132,11 +137,20 @@ const LAY=['Mapa sobre satélite','Só satélite','Só mapa'];
 function frame(){
   requestAnimationFrame(frame);tick++;const T=performance.now();
   g.setTransform(D,0,0,D,0,0);g.globalAlpha=1;g.fillStyle='#0f3d2e';g.fillRect(0,0,W,H);
-  const live=stream&&v.videoWidth&&mode=='hand';if(live&&mix<1)cover(g,W,H);
-  g.globalAlpha=live?mix:1;if(layer!=2)drawLayer('sat',0,19);
-  g.globalAlpha=(live?mix:1)*(layer?1:.72-.37*Math.min(1,Math.max(0,(view.z-13)/3)));if(layer!=1)drawLayer('bio',year,13);g.globalAlpha=1;
+  const live=stream&&v.videoWidth&&mode=='hand';
+  /* solto, o globo continua girando e vai parando. Na abertura gira sozinho */
+  const preso=pins.length||pts.size;if(!preso&&plano()<.5){if(Math.abs(giro.x)+Math.abs(giro.y)>.05){const a=giro.x*.965,b=giro.y*.93;move(a,b);giro.x=a;giro.y=b}else giro.x=giro.y=0}
+  if(mode=='home'){view.z=Math.log2(Math.min(W*.4,H*.21)*2*Math.PI/256);view.y=my(-12);view.x=mx(-54+((T/70)%360));clampV()}
+  if(voo){voo.t+=.022;const u=Math.min(1,voo.t),e=u*u*(3-2*u);for(const k of['x','y','z'])view[k]=voo.a[k]+(voo.b[k]-voo.a[k])*e;clampV();if(u==1)voo=null}
+  const pl=plano();if(preso||mode=='home'){centro.x+=(centro.ax-centro.x)*.25;centro.y+=(centro.ay-centro.y)*.25}
+  if(pl<1&&globo){if(live)cover(g,W,H);else{g.fillStyle='#050a18';g.fillRect(0,0,W,H);g.fillStyle='#fff';for(let i=0;i<70;i++){g.globalAlpha=.25+.5*((i*7)%10)/10;g.fillRect((i*97.3)%W,(i*61.7+i*i*3)%H,2,2)}g.globalAlpha=1}
+    globo.blocos(tile,lon(view.x),year,layer);globo.pintar(g,W/2+centro.x*(1-pl),(mode=='home'?H*.27:H/2)+centro.y*(1-pl),raio(),lon(view.x),lat(view.y),D)}
+  else if(live&&mix<1)cover(g,W,H);
+  if(pl>0){g.globalAlpha=(live?mix:1)*pl;if(layer!=2)drawLayer('sat',0,19);
+  g.globalAlpha=(live?mix:1)*pl*(layer?1:.72-.37*Math.min(1,Math.max(0,(view.z-13)/3)));if(layer!=1)drawLayer('bio',year,13);g.globalAlpha=1}
   if(live&&lm){see();handsUp()}
-  if(mode!='home'){let p={x:W/2,y:H/2};if(live&&hs.length==1&&!pins.length)p={x:hs[0][8].x*W,y:hs[0][8].y*H};
+  if(mode!='home'&&pl<.5){$('sw').hidden=true;$('cls').textContent='Globo';if(T>held)say(live&&lm&&!hs.length?'Uma pinça gira o globo, duas dão zoom':'')}
+  else if(mode!='home'){let p={x:W/2,y:H/2};if(live&&hs.length==1&&!pins.length)p={x:hs[0][8].x*W,y:hs[0][8].y*H};
     const k=layer==1?0:classAt(p.x,p.y),t=CLS[k];$('cls').textContent=t?t[0]:layer==1?'Satélite':'';$('sw').hidden=!t;if(t)$('sw').style.background='#'+t[1];
     g.beginPath();g.arc(p.x,p.y,9,0,7);g.lineWidth=5;g.strokeStyle='#0b1c73';g.stroke();g.lineWidth=2;g.strokeStyle='#fff';g.stroke();
     if(T>held){const bad=layer!=1&&!okb&&fail.bio>2,wait=[...tiles.values()].some(t=>t.kind=='bio'&&!t.done&&!t.bad&&t.seen==tick);
@@ -145,7 +159,10 @@ function frame(){
   if(mr){const n=(T-recAt)/1000|0;$('sec').textContent=n+' s';if(n>=60&&mr.state=='recording')mr.stop()}
 }
 
-const go=m=>{mode=m;size();hs=[];pins=[];prev=null;$('info').hidden=$('src').hidden=false;$('flip').hidden=$('see').hidden=m=='touch';$('home').hidden=true;$('bar').hidden=false;say('')};
+let term=true;try{term=localStorage.getItem('terminal')!='0'}catch(e){}
+const painel=()=>{$('info').hidden=mode=='home'||!term;$('term').setAttribute('aria-pressed',term);name('term',term?'Esconder o painel':'Mostrar o painel')};
+$('term').onclick=()=>{term=!term;painel();try{localStorage.setItem('terminal',term?'1':'0')}catch(e){}};
+const go=m=>{if(mode=='home'){view.x=mx(-54);view.y=my(-12);centro.x=centro.y=centro.ax=centro.ay=0;if(!globo)fit()}mode=m;size();hs=[];pins=[];prev=null;$('src').hidden=false;painel();$('flip').hidden=$('see').hidden=m=='touch';$('home').hidden=true;$('bar').hidden=false;say('')};
 const stop=()=>{stream&&stream.getTracks().forEach(t=>t.stop());stream=null};
 const WHY={NotAllowedError:'A câmera está bloqueada para este site. Libere nas permissões do navegador e tente de novo. Se abriu o link dentro de outro app, abra no Chrome ou Safari.',
   NotReadableError:'A câmera está ocupada. Feche outras abas ou apps que usam a câmera e tente de novo.',NotFoundError:'Não achei câmera neste aparelho.',
@@ -153,7 +170,7 @@ const WHY={NotAllowedError:'A câmera está bloqueada para este site. Libere nas
 /* pede a câmera. Na troca, o celular às vezes ainda está soltando a anterior: espera e tenta de novo */
 const nap=t=>new Promise(r=>setTimeout(r,t));
 async function ask(swap){const m=navigator.mediaDevices;if(!m||!m.getUserMedia)throw{name:'Sem'};
-  const soft={facingMode:facing,width:{ideal:1280}},hard={facingMode:{exact:facing}};let err;
+  const soft={facingMode:facing,width:{ideal:960}},hard={facingMode:{exact:facing}};let err;
   for(const[t,c]of swap?[[250,hard],[700,hard],[1200,{facingMode:facing}]]:[[0,soft],[500,{facingMode:facing}],[900,true]]){await nap(t);
     try{return await m.getUserMedia({video:c,audio:false})}catch(e){err=e;if(e.name=='NotAllowedError')break}}
   throw err}
@@ -174,8 +191,11 @@ $('cam').onclick=camera;
 const pts=new Map();c.onpointerdown=e=>{if(mode=='home')return;c.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY})};
 c.onpointermove=e=>{const o=pts.get(e.pointerId);if(!o)return;const n={x:e.clientX,y:e.clientY};if(pts.size==1)move(n.x-o.x,n.y-o.y);else{const p=[...pts].find(([i])=>i!=e.pointerId)[1];zoomAt(Math.hypot(n.x-p.x,n.y-p.y)/(Math.hypot(o.x-p.x,o.y-p.y)||1),(n.x+p.x)/2,(n.y+p.y)/2);move((n.x-o.x)/2,(n.y-o.y)/2)}pts.set(e.pointerId,n)};
 c.onpointerup=c.onpointercancel=e=>pts.delete(e.pointerId);c.addEventListener('wheel',e=>{if(mode=='home')return;e.preventDefault();zoomAt(2**(-e.deltaY/400),e.clientX,e.clientY)},{passive:false});
-$('years').innerHTML=YEARS.map(y=>`<button>${y}</button>`).join('');$('years').onclick=e=>{const b=e.target.closest('button');if(b)setYear(+b.textContent)};setYear(2024);fit();
-$('touch').onclick=()=>{turn++;stop();go('touch')};$('home2').onclick=fit;
+$('years').innerHTML=YEARS.map(y=>`<button>${y}</button>`).join('');$('years').onclick=e=>{const b=e.target.closest('button');if(b)setYear(+b.textContent)};setYear(2024);
+/* vai do globo para o Brasil e volta, voando */
+const voa=(x,y,z)=>{giro.x=giro.y=0;centro.ax=centro.ay=0;let dx=x-view.x;dx-=Math.round(dx);voo={t:0,a:{...view},b:{x:view.x+dx,y,z}}};
+$('home2').onclick=()=>{const o={...view};if(plano()<.5||!globo){fit();const b={...view};Object.assign(view,o);voa(b.x,b.y,b.z)}else voa(mx(-54),my(-12),Math.log2(Math.min(W,H)*.4*2*Math.PI/256))};
+$('touch').onclick=()=>{turn++;stop();go('touch')};
 $('fx').onclick=()=>{layer=(layer+1)%3;held=performance.now()+1500;say(LAY[layer])};
 $('see').onclick=()=>{mix=mix==1?.65:mix==.65?.35:1;held=performance.now()+1500;say(mix==1?'Mapa inteiro':'Câmera aparecendo atrás do mapa')};
 $('flip').onclick=async()=>{const was=facing;facing=was=='user'?'environment':'user';if(await open('hand',true)||stream)return;

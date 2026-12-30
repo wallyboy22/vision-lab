@@ -1,4 +1,4 @@
-/* Raio-x: encaixa um crânio no rosto da câmera e desenha como luz. Usado pelo Scanner e pela Moldura.
+/* Raio-x: encaixa um crânio no rosto da câmera e desenha como luz. Usado pelo Scanner.
    Ossos: BodyParts3D, © The Database Center for Life Science, CC BY 4.0, reduzidos em raiox.bin.
    Unidade = meia largura do rosto (73 mm). x: esquerda da pessoa, y: cima, z: para a frente. Olhos em y=0.3. */
 

@@ -41,7 +41,7 @@ p{margin:0 0 16px;max-width:34em}
 <div class="row"><button class="main" id="cam">Abrir câmera</button></div></section>
 <div id="msg" role="status" hidden></div>
 <dl id="data" hidden></dl>
-<div id="bar" hidden><div id="tools"><button id="fx" aria-label="Trocar para mão" title="Trocar para mão"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 13V6.5a1.5 1.5 0 0 1 3 0V11M10 11V4.5a1.5 1.5 0 0 1 3 0V11M13 11V5.5a1.5 1.5 0 0 1 3 0V12M16 12V8.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7c-3 0-4.500-1.500-6-4l-2.500-4a1.500 1.500 0 0 1 2.500-1.500L7 13"/></svg></button><button id="rec" aria-label="Gravar" title="Gravar"><i></i><b id="sec"></b></button><button id="flip" aria-label="Virar câmera" title="Virar câmera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 3v5h-5M20 15a8 8 0 0 1-14 3l-2-2M4 21v-5h5"/></svg></button></div></div>
+<div id="bar" hidden><div id="tools"><button id="fx" aria-label="Trocar para mão" title="Trocar para mão"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 13V6.5a1.5 1.5 0 0 1 3 0V11M10 11V4.5a1.5 1.5 0 0 1 3 0V11M13 11V5.5a1.5 1.5 0 0 1 3 0V12M16 12V8.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7c-3 0-4.500-1.500-6-4l-2.500-4a1.500 1.500 0 0 1 2.500-1.500L7 13"/></svg></button><button id="rec" aria-label="Gravar" title="Gravar"><i></i><b id="sec"></b></button><button id="flip" aria-label="Virar câmera" title="Virar câmera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 3v5h-5M20 15a8 8 0 0 1-14 3l-2-2M4 21v-5h5"/></svg></button><button id="term" aria-label="Esconder o terminal" title="Esconder o terminal" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM7 9l3 3-3 3M12 15h5"/></svg></button></div></div>
 <div id="take" hidden><video id="tv" playsinline controls loop></video><div class="row"><button class="main" id="back">Voltar para a câmera</button></div></div>
 <script>
 {
@@ -66,7 +66,10 @@ const frameBox=()=>{const z=Math.max(W/v.videoWidth,H/v.videoHeight),a=v.videoWi
 /* ---- texto e linhas ---- */
 const pill=(t,x,y,f='#0b1c73',c='#fff',al='left')=>{g.font='700 14px "Pixelify Sans",system-ui,sans-serif';const w=g.measureText(t).width+14;x=al=='right'?x-w:al=='center'?x-w/2:x;x=Math.max(4,Math.min(W-w-4,x));y=Math.max(12,y);g.fillStyle=f;g.beginPath();if(g.roundRect)g.roundRect(x,y-12,w,24,7);else g.rect(x,y-12,w,24);g.fill();g.fillStyle=c;g.textAlign='left';g.textBaseline='middle';g.fillText(t,x+7,y+1);return w};
 const line=(a,b,c='#ffd83d',w=2)=>{g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.lineCap='round';g.strokeStyle='#0b1c73';g.lineWidth=w+3;g.stroke();g.strokeStyle=c;g.lineWidth=w;g.stroke()};
-const table=r=>{$('data').hidden=!r.length;const h=r.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');if($('data').H!==h)$('data').innerHTML=$('data').H=h};
+let term=true;try{term=localStorage.getItem('terminal')!='0'}catch(e){}
+const pinta=()=>{$('term').setAttribute('aria-pressed',term);name('term',term?'Esconder o terminal':'Mostrar o terminal')};pinta();
+$('term').onclick=()=>{term=!term;pinta();try{localStorage.setItem('terminal',term?'1':'0')}catch(e){}};
+const table=r=>{$('data').hidden=!r.length||!term;const h=r.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');if($('data').H!==h)$('data').innerHTML=$('data').H=h};
 /* ---- objetos ---- */
 let objs=[],lastObj=0;
 function objects(T){

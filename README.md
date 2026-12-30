@@ -35,18 +35,6 @@ Abra no Chrome ou no Safari do celular e libere a câmera. O vídeo é processad
 
 É uma primeira versão. A sensibilidade da pinça ainda precisa de ajuste.
 
-## Moldura
-
-https://wallyboy22.github.io/vision-lab/moldura/
-
-Você mostra as duas mãos e as pontas dos polegares e dos indicadores viram os quatro cantos de uma moldura. O que estiver dentro dela aparece com outro filtro: raio-x, negativo, térmico (só as cores, não mede temperatura) ou contorno. Mexeu a mão, a moldura acompanha.
-
-Com uma mão só em pinça, aparece uma janela pendurada nos dedos, para levar por cima do rosto.
-
-No raio-x, só o pedaço do crânio que está dentro da moldura aparece.
-
-É melhor ter as mãos livres, então apoie o celular em algum lugar.
-
 ## Scanner
 
 https://wallyboy22.github.io/vision-lab/scanner/
@@ -71,7 +59,9 @@ Para o modelo, usei [esta cópia em STL](https://github.com/Kevin-Mattheus-Moerm
 
 https://wallyboy22.github.io/vision-lab/mapa/
 
-O MapBiomas controlado com as mãos no ar. Uma pinça arrasta, duas pinças dão zoom. Com a mão aberta e inclinada para o lado, o ano vai trocando. O nome da classe aparece onde a ponta do indicador está.
+Começa num globo. Uma pinça gira, e se você soltar no embalo ele continua girando. Duas pinças dão zoom: aproximando, o globo abre no mapa do MapBiomas. O botão do globo vai e volta.
+
+No mapa, uma pinça arrasta e duas dão zoom. Com a mão aberta e inclinada para o lado, o ano vai trocando. O nome da classe aparece onde a ponta do indicador está.
 
 Também dá para usar pela tela, sem câmera.
 
@@ -92,6 +82,27 @@ Também mede a mão: comprimento, largura, palmo e cada dedo.
 Com a de trás, desenha caixas em volta dos objetos e diz o nome. Conhece 80 tipos, como copo, celular, cadeira e gato.
 
 As medidas são aproximadas. A escala vem da íris, que tem uns 11,7 mm em quase todo adulto. A distância ainda depende da lente de cada celular, então pode errar bastante. A cor dos olhos muda com a luz. Na mão não há uma referência como a íris: o modelo estima o tamanho, então vale mais para comparar um dedo com o outro.
+
+## Libras
+
+https://wallyboy22.github.io/vision-lab/libras/
+
+Você faz uma letra do alfabeto manual, segura um instante e ela vai para a tela.
+
+- **Espaço**: tire a mão da frente da câmera. A palavra também ganha acento, quando dá para saber (NAO vira NÃO).
+- **Letra repetida**: deslize a mão para o lado, como em SS e RR.
+- **Apagar tudo**: balance a mão aberta de um lado para o outro.
+- **Sugestões**: ele mostra as letras mais prováveis, com o desenho da mão, e palavras para completar com um toque.
+- **Ver em Libras**: chama o [VLibras](https://www.gov.br/governodigital/pt-br/acessibilidade-e-usuario/vlibras) para mostrar a palavra em sinal.
+- **Ensinar**: se ele errar uma letra sua, abra o alfabeto, toque nela e faça para a câmera. Fica guardado só no aparelho.
+
+É um protótipo de estudo. Reconhece só o alfabeto. Libras é uma língua completa, com gramática própria, e isso aqui não traduz Libras.
+
+As 22 letras paradas saem de uma rede neural pequena. Treinei com 1.387 mãos tiradas do conjunto [Alfabeto em Libras](https://universe.roboflow.com/elainesilva/alfabeto-em-libras-qrvnw), de ElaineSilva (CC BY 4.0), com os pontos já extraídos no projeto [reconhecimento-libras](https://github.com/IanzZm/reconhecimento-libras). Para o Y, que não existe nesse conjunto, juntei o mindinho do I com o polegar do L. Testando com mãos de fora do treino, acertou 93% num conjunto (2.500 mãos, 21 letras) e 88% em outro (800 mãos, 10 letras). As que mais erram são M, N e T.
+
+H, J, Z e Ç saem de regras sobre o movimento, e o X de uma regra sobre o indicador em gancho. Essas ainda não testei com gente de verdade.
+
+As palavras vêm do [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0), tirado de legendas. Tirei palavrões, e a lista em `libras/palavras.txt` segue a mesma licença.
 
 ## Como funciona
 
