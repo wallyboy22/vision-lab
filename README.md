@@ -75,6 +75,8 @@ https://wallyboy22.github.io/vision-lab/detector/
 
 Com a câmera da frente, mede o rosto: distância até a câmera, giro, inclinação, distância entre as pupilas e as sobrancelhas, tamanho do nariz e da boca, e um palpite da cor dos olhos.
 
+Também diz se a pessoa está de óculos, de brinco e com que cara: feliz, surpresa, brava, com sono. Isso é a expressão do rosto, não o que a pessoa sente. Brinco pequeno costuma escapar, e fone de ouvido pode passar por brinco.
+
 Também mede a mão: comprimento, largura, palmo e cada dedo.
 
 Com a de trás, desenha caixas em volta dos objetos e diz o nome. Conhece 80 tipos, como copo, celular, cadeira e gato.
@@ -85,6 +87,7 @@ As medidas são aproximadas. A escala vem da íris, que tem uns 11,7 mm em quase
 
 - **MediaPipe Hand Landmarker**, do Google, acha 21 pontos em cada mão. A distância entre a ponta do polegar e a do indicador diz se a pinça está fechada.
 - **MediaPipe Face Landmarker** acha 478 pontos no rosto. Deles saem a posição, o tamanho e o giro da cabeça.
+- **MediaPipe Image Segmenter** separa pele, cabelo, roupa e acessórios, para achar óculos e brincos.
 - **MediaPipe Object Detector**, com o modelo EfficientDet-Lite0, acha os objetos.
 - **geotiff.js** lê só os pedaços do mapa que aparecem na tela, de arquivos de mais de 1 GB.
 - **WebGL** desenha o scanner. Os ossos, o cérebro e as estruturas internas são de um modelo de anatomia real. A cobra e a turbina são fórmulas, calculadas pixel a pixel (`scanner/cabeca.js`).

@@ -37,7 +37,7 @@ p{margin:0 0 16px;max-width:34em}
 </style></head><body>
 <video id="v" playsinline muted></video><canvas id="c"></canvas>
 <section id="home"><h1>Detector</h1>
-<p>Na câmera da frente, ele mede o seu rosto. Na de trás, dá nome aos objetos da sala. O primeiro ícone também troca para medir a mão. As medidas são aproximadas.</p>
+<p>Na câmera da frente, ele mede o seu rosto e diz se você está de óculos, de brinco e com que cara. Na de trás, dá nome aos objetos da sala. O primeiro ícone também troca para medir a mão. As medidas são aproximadas.</p>
 <div class="row"><button class="main" id="cam">Abrir câmera</button></div></section>
 <div id="msg" role="status" hidden></div>
 <dl id="data" hidden></dl>
@@ -53,13 +53,13 @@ const size=()=>{D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.w
 addEventListener('resize',size);size();
 function cover(ctx,w,h){const r=Math.max(w/v.videoWidth,h/v.videoHeight),a=v.videoWidth*r,b=v.videoHeight*r;ctx.save();if(facing=='user'){ctx.translate(w,0);ctx.scale(-1,1)}ctx.drawImage(v,(w-a)/2,(h-b)/2,a,b);ctx.restore()}
 
-/* MediaPipe: rosto (478 pontos, com íris), mão (21 pontos) e objetos (EfficientDet-Lite0, 80 classes). Tudo roda no aparelho */
+/* MediaPipe: rosto (478 pontos, com íris, e expressão), acessórios (segmentação de selfie), mão (21 pontos) e objetos (EfficientDet-Lite0, 80 classes). Tudo roda no aparelho */
 const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14',GS='https://storage.googleapis.com/mediapipe-models/';
 const ready={},wait={};let what='rosto',mesh=null,vt=-1,ts=0;
 const kit=()=>wait.kit||(wait.kit=(async()=>{const m=await import(MP+'/vision_bundle.mjs');return{m,f:await m.FilesetResolver.forVisionTasks(MP+'/wasm')}})().catch(e=>{wait.kit=null;throw e}));
-const load=w=>wait[w]||(wait[w]=(async()=>{const{m,f}=await kit(),[K,o]=w=='rosto'?[m.FaceLandmarker,{baseOptions:{modelAssetPath:GS+'face_landmarker/face_landmarker/float16/1/face_landmarker.task'},numFaces:1}]:w=='mão'?[m.HandLandmarker,{baseOptions:{modelAssetPath:GS+'hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'},numHands:2}]:[m.ObjectDetector,{baseOptions:{modelAssetPath:GS+'object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite'},scoreThreshold:.4,maxResults:12}];
-  const make=d=>K.createFromOptions(f,{...o,baseOptions:{...o.baseOptions,delegate:d},runningMode:'VIDEO'});if(w=='rosto')mesh=K.FACE_LANDMARKS_TESSELATION||null;
-  try{ready[w]=await make('GPU')}catch(e){ready[w]=await make('CPU')}})().catch(e=>{wait[w]=null;throw e}));
+const load=w=>wait[w]||(wait[w]=(async()=>{const{m,f}=await kit(),[K,o]=w=='rosto'?[m.FaceLandmarker,{baseOptions:{modelAssetPath:GS+'face_landmarker/face_landmarker/float16/1/face_landmarker.task'},numFaces:1,outputFaceBlendshapes:true}]:w=='acessórios'?[m.ImageSegmenter,{baseOptions:{modelAssetPath:GS+'image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite'},outputCategoryMask:true,outputConfidenceMasks:false}]:w=='mão'?[m.HandLandmarker,{baseOptions:{modelAssetPath:GS+'hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'},numHands:2}]:[m.ObjectDetector,{baseOptions:{modelAssetPath:GS+'object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite'},scoreThreshold:.4,maxResults:12}];
+  const make=d=>K.createFromOptions(f,{...o,baseOptions:{...o.baseOptions,delegate:d},runningMode:w=='acessórios'?'IMAGE':'VIDEO'});if(w=='rosto')mesh=K.FACE_LANDMARKS_TESSELATION||null;
+  try{ready[w]=await make(w=='acessórios'?'CPU':'GPU')}catch(e){ready[w]=await make('CPU')}})().catch(e=>{wait[w]=null;throw e}));
 const PT={"person":"pessoa","bicycle":"bicicleta","car":"carro","motorcycle":"moto","airplane":"avião","bus":"ônibus","train":"trem","truck":"caminhão","boat":"barco","traffic light":"semáforo","fire hydrant":"hidrante","stop sign":"placa de pare","parking meter":"parquímetro","bench":"banco","bird":"pássaro","cat":"gato","dog":"cachorro","horse":"cavalo","sheep":"ovelha","cow":"vaca","elephant":"elefante","bear":"urso","zebra":"zebra","giraffe":"girafa","backpack":"mochila","umbrella":"guarda-chuva","handbag":"bolsa","tie":"gravata","suitcase":"mala","frisbee":"frisbee","skis":"esquis","snowboard":"snowboard","sports ball":"bola","kite":"pipa","baseball bat":"taco","baseball glove":"luva de beisebol","skateboard":"skate","surfboard":"prancha","tennis racket":"raquete","bottle":"garrafa","wine glass":"taça","cup":"copo","fork":"garfo","knife":"faca","spoon":"colher","bowl":"tigela","banana":"banana","apple":"maçã","sandwich":"sanduíche","orange":"laranja","broccoli":"brócolis","carrot":"cenoura","hot dog":"cachorro-quente","pizza":"pizza","donut":"rosquinha","cake":"bolo","chair":"cadeira","couch":"sofá","potted plant":"planta","bed":"cama","dining table":"mesa","toilet":"vaso sanitário","tv":"TV","laptop":"notebook","mouse":"mouse","remote":"controle remoto","keyboard":"teclado","cell phone":"celular","microwave":"micro-ondas","oven":"forno","toaster":"torradeira","sink":"pia","refrigerator":"geladeira","book":"livro","clock":"relógio","vase":"vaso","scissors":"tesoura","teddy bear":"ursinho","hair drier":"secador","toothbrush":"escova de dentes"};
 const COR=['#ffd83d','#ff6a4d','#5ff0b0','#ff9ed2','#7fd0ff','#ffffff'],cor=n=>COR[[...n].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7)%COR.length];
 const frameBox=()=>{const z=Math.max(W/v.videoWidth,H/v.videoHeight),a=v.videoWidth*z,b=v.videoHeight*z;return{z,a,b,x:(W-a)/2,y:(H-b)/2}};
@@ -89,8 +89,28 @@ function eyeColor(l){ /* média do anel da íris, longe da pupila, do brilho e d
   if(R.length<30)return null;R.sort((a,b)=>a[0]+a[1]+a[2]-b[0]-b[1]-b[2]);const m=R.slice(R.length*.25|0,R.length*.75|0),[r,gn,b]=[0,1,2].map(i=>m.reduce((a,p)=>a+p[i],0)/m.length);
   const mx=Math.max(r,gn,b),mn=Math.min(r,gn,b),sat=(mx-mn)/(mx||1),h=mx==mn?0:mx==r?((gn-b)/(mx-mn)*60+360)%360:mx==gn?120+(b-r)/(mx-mn)*60:240+(r-gn)/(mx-mn)*60;
   if(mx<62)return'escuros';if(h>165&&h<270&&sat>.1)return'azuis';if(sat<.12)return'cinzentos';if(h>58&&h<=165)return'verdes';if(h>32&&mx>115)return'cor de mel';return'castanhos'}
+/* ---- expressão: 52 músculos faciais estimados pelo modelo; diz a cara que a pessoa faz, não o que ela sente ---- */
+const EXP={};let cara='',caraN=0,caraT='';
+function humor(b){if(!b)return;for(const c of b)EXP[c.categoryName]=(EXP[c.categoryName]||0)*.6+c.score*.4;const e=n=>EXP[n]||0,d=n=>(e(n+'Left')+e(n+'Right'))/2;
+  const ri=d('mouthSmile'),ab=e('jawOpen'),sob=e('browInnerUp'),br=d('browDown'),pe=e('eyeBlinkLeft'),pd=e('eyeBlinkRight');
+  const c=ri>.45&&ab>.28?'riso':ri>.35?'feliz':sob>.35&&ab>.25||d('eyeWide')>.35&&sob>.3?'surpresa':Math.abs(pe-pd)>.35&&Math.max(pe,pd)>.5?'piscadinha':d('noseSneer')>.35?'nojo':br>.45?'bravo':d('mouthFrown')>.22||sob>.55?'triste':e('mouthPucker')>.65?'beijinho':pe>.55&&pd>.55?'sono':'neutro';
+  if(c==caraT){if(++caraN>5)cara=c}else{caraT=c;caraN=0}}
+/* ---- óculos e brincos: um segundo modelo pinta cada pixel como pele, cabelo, roupa ou acessório ---- */
+const recorte=document.createElement('canvas'),rg=recorte.getContext('2d');recorte.width=recorte.height=256;let ac=null,acAt=0,acBusy=0;
+function acessorios(l,T){
+  if(!ready['acessórios']){if(!acBusy){acBusy=1;load('acessórios').catch(e=>{console.error(e);acBusy=2})}return}
+  if(T-acAt<800)return;acAt=T;const vw=v.videoWidth,vh=v.videoHeight,X=i=>l[i].x*vw,Y=i=>l[i].y*vh,cx=(X(234)+X(454))/2,cy=(Y(10)+Y(152))/2,L=Math.max(Math.hypot(X(454)-X(234),Y(454)-Y(234))*1.6,Math.hypot(X(10)-X(152),Y(10)-Y(152))*1.35);
+  rg.fillStyle='#777';rg.fillRect(0,0,256,256);rg.drawImage(v,cx-L/2,cy-L/2,L,L,0,0,256,256);
+  ready['acessórios'].segment(recorte,res=>{const M=res.categoryMask;if(!M)return;const m=M.getAsUint8Array(),mw=M.width,k=mw/L,P=i=>[(X(i)-cx+L/2)*k,(Y(i)-cy+L/2)*k];M.close&&M.close();
+    /* parte de acessório num retângulo inclinado com o rosto */
+    const a=P(33),b=P(263),w=Math.hypot(b[0]-a[0],b[1]-a[1])||1,ux=[(b[0]-a[0])/w,(b[1]-a[1])/w],uy=[-ux[1],ux[0]];
+    const parte=(c,x0,x1,y0,y1)=>{let n=0,q=0;for(let y=y0;y<=y1;y+=.02)for(let x=x0;x<=x1;x+=.02){const i=Math.round(c[0]+(ux[0]*x+uy[0]*y)*w),j=Math.round(c[1]+(ux[1]*x+uy[1]*y)*w);if(i<0||j<0||i>=mw||j>=M.height)continue;q++;if(m[j*mw+i]==5)n++}return q?n/q:0};
+    const meio=[(a[0]+b[0])/2,(a[1]+b[1])/2],N={oc:parte(meio,-.62,.62,-.2,.26),d:parte(P(132),-.34,.02,-.12,.42),e:parte(P(361),-.02,.34,-.12,.42)};
+    if(!ac)ac=N;else for(const q in N)ac[q]+=(N[q]-ac[q])*.4;
+    const g2=eg;eye.width=eye.height=16;let lum=0;for(const i of[468,473]){g2.drawImage(v,X(i)-L*.03,Y(i)-L*.03,L*.06,L*.06,0,0,16,16);const d=g2.getImageData(0,0,16,16).data;for(let q=0;q<d.length;q+=4)lum+=(d[q]+d[q+1]+d[q+2])/3/512}
+    ac.escuro=lum<55&&ac.oc>.3})}
 function face(T){
-  if(v.currentTime!=vt){vt=v.currentTime;ts=Math.max(ts+1,T);const l=ready.rosto.detectForVideo(v,ts).faceLandmarks[0];
+  if(v.currentTime!=vt){vt=v.currentTime;ts=Math.max(ts+1,T);const res=ready.rosto.detectForVideo(v,ts),l=res.faceLandmarks[0];if(l){humor(res.faceBlendshapes&&res.faceBlendshapes[0]&&res.faceBlendshapes[0].categories);acessorios(l,T)}else ac=null;
     if(!l){if(++miss>8)pts=M=null}else{miss=0;const F=frameBox(),n=l.map(q=>({x:facing=='user'?W-(F.x+q.x*F.a):F.x+q.x*F.a,y:F.y+q.y*F.b,z:q.z*F.a}));
       pts=pts&&pts.length==n.length?n.map((q,i)=>({x:pts[i].x+(q.x-pts[i].x)*.65,y:pts[i].y+(q.y-pts[i].y)*.65,z:pts[i].z+(q.z-pts[i].z)*.65})):n;
       const p=pts,iris=(dist(p[469],p[471])+dist(p[474],p[476]))/2||1,mm=11.7/iris;
@@ -113,10 +133,13 @@ function face(T){
   const lf=p[33].x<p[263].x?[33,263,70,300]:[263,33,300,70];
   tag(mid(55,285),'sobrancelhas '+cm(M.brow),1,-k*.42,'#ffd83d');if(c)tag(p[lf[0]],'olhos '+c,-1,-k*.1,'#5ff0b0');
   tag(mid(468,473),'entre pupilas '+cm(M.pd),1,-k*.12,'#5ff0b0');tag(p[4],'nariz '+cm(M.nose),-1,k*.12,'#ff9ed2');tag(p[291].x>p[61].x?p[291]:p[61],'boca '+cm(M.mouth),1,k*.12,'#ff6a4d');
+  const oc=ac&&ac.oc>.07,bd=ac&&ac.d>.035,be=ac&&ac.e>.035;
+  for(const[on,i]of[[bd,132],[be,361]])if(on){const s=p[i].x<p[1].x?-1:1,x=p[i].x+s*k*.09,y=p[i].y+k*.1;g.beginPath();g.arc(x,y,k*.09,0,7);g.lineWidth=2;g.strokeStyle='#fff';g.globalAlpha=.6;g.stroke();}
+  g.globalAlpha=1;
   /* seta para onde o rosto aponta */
   const y=M.yaw/57.3,q=M.pitch/57.3,s=facing=='user'?-1:1,tip={x:p[1].x+s*Math.sin(y)*k*.8,y:p[1].y+Math.sin(q)*k*.8};if(Math.hypot(tip.x-p[1].x,tip.y-p[1].y)>14){g.globalAlpha=.38;line(p[1],tip,'#fff',3)}g.globalAlpha=1;
   const gr=(n,a,b)=>Math.abs(n)<4?'reto':Math.abs(Math.round(n))+'° '+(n>0?a:b),yy=s*M.yaw;
-  table([['Distância','~'+Math.round(M.dist)+' cm'],['Giro',gr(yy,'direita','esquerda')],['Altura',gr(M.pitch,'para baixo','para cima')],['Inclinação',gr(s*M.roll,'direita','esquerda')],['Olhos',(M.L+M.R)/2<.16?'fechados':'abertos'],['Boca',M.open>6?'aberta '+cm(M.open):'fechada']]);
+  table([['Distância','~'+Math.round(M.dist)+' cm'],['Giro',gr(yy,'direita','esquerda')],['Altura',gr(M.pitch,'para baixo','para cima')],['Inclinação',gr(s*M.roll,'direita','esquerda')],['Olhos',(M.L+M.R)/2<.16?'fechados':'abertos'],['Boca',M.open>6?'aberta '+cm(M.open):'fechada'],...(cara?[['Cara de',cara]]:[]),...(ac?[['Óculos',oc?ac.escuro?'escuros':'sim':'não'],['Brincos',bd&&be?'dois':bd||be?'um lado':'não vi']]:acBusy==1?[['Acessórios','carregando…']]:[])]);
   if(T>held)say('')}
 /* ---- mão: o modelo estima os pontos em metros; as proporções são boas, o tamanho absoluto é palpite ---- */
 const DEDOS=[['Polegar',[2,3,4],'#ff6a4d'],['Indicador',[5,6,7,8],'#ffd83d'],['Médio',[9,10,11,12],'#5ff0b0'],['Anelar',[13,14,15,16],'#7fd0ff'],['Mindinho',[17,18,19,20],'#ff9ed2']],PALMA=[[0,1],[1,2],[0,5],[5,9],[9,13],[13,17],[0,17]];
@@ -150,7 +173,7 @@ function poster(T){const u=Math.min(W/390,H/780),x=W/2,y=H*.3,e=(X,Y,r,f)=>{g.be
   const k=2*Math.sin(T/300);for(const[X,Y,w,h,t,c]of[[-162,28,128,102,'copo 94%','#5ff0b0'],[54,-48,84,178,'garrafa 88%','#ff6a4d']]){const o={x:x+X*u-k,y:y+Y*u-k,w:w*u+2*k,h:h*u+2*k},L=22*u;
     for(const[l,f]of[[7,'#0b1c73'],[3.5,'#fff']]){g.beginPath();for(const[A,B,p,q]of[[o.x,o.y,1,1],[o.x+o.w,o.y,-1,1],[o.x,o.y+o.h,1,-1],[o.x+o.w,o.y+o.h,-1,-1]]){g.moveTo(A+p*L,B);g.lineTo(A,B);g.lineTo(A,B+q*L)}g.lineWidth=l;g.lineCap=g.lineJoin='round';g.strokeStyle=f;g.stroke()}pill(t,o.x,o.y-16,c,'#0b1c73')}}
 const NEXT={rosto:'mão','mão':'objetos',objetos:'rosto'};
-async function use(w){what=w;objs=[];maos=[];pts=M=null;cores=[];table([]);name('fx','Trocar para '+NEXT[w]);$('fx').innerHTML={rosto:ICM,'mão':ICO,objetos:ICR}[w];if(ready[w]){held=0;return}
+async function use(w){what=w;objs=[];maos=[];pts=M=null;cores=[];ac=null;cara='';table([]);name('fx','Trocar para '+NEXT[w]);$('fx').innerHTML={rosto:ICM,'mão':ICO,objetos:ICR}[w];if(ready[w]){held=0;return}
   held=1/0;say('Carregando o reconhecimento: '+w+'. Na primeira vez demora um pouco.');
   try{await load(w);if(what==w)held=0}catch(e){console.error(e);if(what!=w)return;held=1/0;say('Não consegui carregar o reconhecimento. Confira a internet e recarregue a página.')}}
 const ICO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="M12 8l4 2v4l-4 2-4-2v-4z"/></svg>',ICR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a8 9 0 0 0 0 18a8 9 0 0 0 0-18zM9 10v1M15 10v1M9 15c2 1.6 4 1.6 6 0"/></svg>',ICM='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 13V6.5a1.5 1.5 0 0 1 3 0V11M10 11V4.5a1.5 1.5 0 0 1 3 0V11M13 11V5.5a1.5 1.5 0 0 1 3 0V12M16 12V8.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7c-3 0-4.500-1.500-6-4l-2.500-4a1.500 1.500 0 0 1 2.500-1.500L7 13"/></svg>';
