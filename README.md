@@ -14,14 +14,18 @@ https://wallyboy22.github.io/vision-lab/maestro/
 
 Você faz uma pinça com o polegar e o indicador, segura meio segundo e puxa: nasce uma corda. A espera evita criar corda sem querer enquanto toca. Ela fica muda até você passar os dedos por cima, aí balança e soa como corda de violão. Corda curta é aguda, corda comprida é grave. Passar mais rápido toca mais forte.
 
-Para mudar o tamanho, pegue uma das pontas com a pinça e estique ou encurte. Encolher até sumir apaga a corda. Cabem doze de uma vez.
+Para mudar o tamanho, pegue uma das pontas com a pinça e estique ou encurte. Encolher até sumir apaga a corda.
+
+Se em vez de puxar você fizer um círculo com a pinça, nasce um tambor. O tamanho escolhe a peça: pequeno é chimbal, depois vêm caixa, tom e bumbo. Toca quando a ponta do dedo entra nele. Para mudar o tamanho, pegue pela borda. Para mudar de lugar, pegue pelo meio.
+
+Cabem dezesseis peças, entre cordas e tambores.
 
 Também dá para:
 
 - usar as duas mãos
 - gravar um take de até um minuto, com som, e assistir na hora
 - seguir um objeto pela cor, se o modelo da mão não carregar
-- criar e tocar as cordas direto na tela, sem câmera
+- criar e tocar direto na tela, sem câmera
 
 Abra no Chrome ou no Safari do celular e libere a câmera. O vídeo é processado no próprio aparelho e não é enviado para lugar nenhum.
 
@@ -31,7 +35,7 @@ Abra no Chrome ou no Safari do celular e libere a câmera. O vídeo é processad
 
 - **MediaPipe Hand Landmarker**, do Google, acha 21 pontos em cada mão. A distância entre a ponta do polegar e a do indicador diz se a pinça está fechada.
 - **Canvas** desenha a câmera, o esqueleto da mão e as cordas.
-- **Web Audio** toca as notas, numa escala pentatônica. O som de corda é sintetizado com o algoritmo de Karplus-Strong, sem nenhum áudio gravado.
+- **Web Audio** toca as notas, numa escala pentatônica. O som de corda é sintetizado com o algoritmo de Karplus-Strong, e a bateria com osciladores e ruído. Não tem nenhum áudio gravado.
 - **MediaRecorder** grava o que está na tela junto com o som.
 
 É HTML e JavaScript puro, sem framework e sem build. O MediaPipe vem de CDN, então precisa de internet para carregar.

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <title>Maestro</title>
-<meta name="description" content="Crie cordas no ar com um gesto de pinça e toque passando a mão por cima, como num violão.">
+<meta name="description" content="Crie cordas e tambores no ar com um gesto de pinça e toque com a ponta dos dedos.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&display=swap">
 <style>
@@ -31,7 +31,7 @@ input{accent-color:#ffd83d;width:130px;height:44px}
 </style></head><body>
 <video id="v" playsinline muted></video><canvas id="c"></canvas>
 <section id="home"><h1>Maestro</h1>
-<p>Faça uma pinça com o polegar e o indicador, segure meio segundo e puxe para criar uma corda. Depois abra a mão e passe os dedos por cima para tocar. Corda curta soa aguda, corda comprida soa grave.</p>
+<p>Faça uma pinça, segure meio segundo e puxe: nasce uma corda. Se fizer um círculo, nasce um tambor. Depois abra a mão e toque com a ponta dos dedos.</p>
 <div class="row"><button class="main" id="cam">Abrir câmera</button><button id="touch">Usar na tela</button></div></section>
 <div id="msg" role="status" hidden></div>
 <div id="bar" hidden>
@@ -43,8 +43,9 @@ input{accent-color:#ffd83d;width:130px;height:44px}
 <script>
 {
 const $=i=>document.getElementById(i),v=$('v'),c=$('c'),g=c.getContext('2d');
-const COL=['#ffd83d','#ff6a4d','#5ff0b0','#ffffff','#ff9ed2'],SCALE=[0,2,4,7,9],MAX=12;
+const COL=['#ffd83d','#ff6a4d','#5ff0b0','#ffffff','#ff9ed2'],SCALE=[0,2,4,7,9],MAX=16;
 const demo=[[.12,.12,.88,.16],[.18,.24,.8,.27],[.26,.36,.7,.38]].map((q,k)=>({a:{x:q[0],y:q[1]},b:{x:q[2],y:q[3]},k,amp:0,t:0,mute:0}));
+demo[2]={a:{x:.27,y:.42},r:52,k:2,amp:0,t:0,mute:0};demo.push({a:{x:.7,y:.4},r:34,k:4,amp:0,t:0,mute:0});
 let mode='home',lines=[],cur=null,finger=null,lost=0,ref=null,facing='environment',stream=null,ac=null,out=null,held=0,made=0,old=null,making=true,W=0,H=0,D=1,tape=null,mr=null,recAt=0,url='';
 const say=t=>{$('msg').hidden=!t;if($('msg').textContent!==t)$('msg').textContent=t};
 const size=()=>{D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D};
@@ -66,6 +67,18 @@ function pluck(c,power,x){const T=performance.now();if(T<c.mute)return;c.mute=T+
   const w=wire(pitch(c)),o=ac.createBufferSource(),e=ac.createGain();o.buffer=w.b;o.playbackRate.value=w.rate;e.gain.value=.25+.6*power;o.connect(e);
   if(c.o){try{c.o.e.gain.setTargetAtTime(0,ac.currentTime,.015);c.o.o.stop(ac.currentTime+.1)}catch(_){}}c.o={o,e};
   if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,x*1.4-.7));e.connect(p);p.connect(out)}else e.connect(out);o.start()}
+
+/* bateria sintetizada; o tamanho do círculo escolhe a peça */
+const KIT=[[.1,'Chimbal'],[.15,'Caixa'],[.2,'Tom'],[9,'Bumbo']],piece=c=>KIT.findIndex(k=>c.r/Math.min(W,H)<k[0]);
+let hiss=null;
+function beat(c,power,x){const T=performance.now();if(T<c.mute)return;c.mute=T+140;c.t=T;c.amp=.4+.6*power;if(!ac)return;
+  const t=ac.currentTime,k=piece(c),bus=ac.createGain();bus.gain.value=.45+.55*power;
+  if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,x*1.4-.7));bus.connect(p);p.connect(out)}else bus.connect(out);
+  const env=(v,d)=>{const e=ac.createGain();e.gain.setValueAtTime(v,t);e.gain.exponentialRampToValueAtTime(.0008,t+d);e.connect(bus);return e};
+  const tone=(f0,f1,d,v,w)=>{const o=ac.createOscillator();o.type=w||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d*.5);o.connect(env(v,d));o.start(t);o.stop(t+d)};
+  const noise=(hz,d,v)=>{if(!hiss){hiss=ac.createBuffer(1,ac.sampleRate/2,ac.sampleRate);const q=hiss.getChannelData(0);for(let i=0;i<q.length;i++)q[i]=Math.random()*2-1}
+    const o=ac.createBufferSource(),h=ac.createBiquadFilter();o.buffer=hiss;h.type='highpass';h.frequency.value=hz;o.connect(h);h.connect(env(v,d));o.start(t);o.stop(t+d)};
+  if(k==0)noise(7000,.09,.7);else if(k==1){noise(1800,.2,.7);tone(230,170,.12,.5,'triangle')}else if(k==2)tone(300,130,.38,1,'triangle');else{tone(190,52,.42,1.2,'triangle');noise(900,.02,.4)}}
 
 /* visão: segue a cor mostrada na calibração */
 const s=document.createElement('canvas'),sg=s.getContext('2d',{willReadFrequently:true});let sw=0,sh=0,px=null,mask=null;
@@ -120,16 +133,36 @@ function skeleton(){for(const k in pens){const w=pens[k].w;if(w&&w.p>.15){for(co
 
 /* cordas: pegar uma ponta que já existe ou criar uma nova */
 const HOLD=450,GRAB=160;
-function near(q){let best=null,d=46;for(const c of lines)for(const e of['a','b']){const m=gap(c[e],q);if(m<d){d=m;best={c,e}}}return best}
-function take(q){const best=near(q);if(best)return best;const c={a:{...q},b:{...q},k:made++%5,amp:0,t:0,mute:0};lines.push(c);if(lines.length>MAX)lines.shift();return{c,e:'b'}}
-const pull=(h,q)=>{h.c[h.e]={x:q.x,y:q.y};h.c.mute=performance.now()+300};
+const push=(p,q)=>{if(gap(q,p[p.length-1])>4)p.push({x:q.x,y:q.y})};
+const off=(c,q)=>gap(c.a,q);
+function near(q){let best=null,d=46;for(const c of lines){if(c.r){const m=off(c,q);if(Math.abs(m-c.r)<Math.min(d,30)&&m>c.r*.6){d=Math.abs(m-c.r);best={c,e:'r'}}else if(m<=c.r*.6&&d==46)best={c,e:'m'}}
+    else for(const e of['a','b']){const m=gap(c[e],q);if(m<d){d=m;best={c,e}}}}return best}
+function take(q){const best=near(q);if(best)return best;const c={a:{...q},b:{...q},k:made++%5,amp:0,t:0,mute:0,path:[{...q}]};lines.push(c);if(lines.length>MAX)lines.shift();return{c,e:'b'}}
+function pull(h,q){const c=h.c;c.mute=performance.now()+300;if(h.e=='r')c.r=Math.min(off(c,q),Math.min(W,H)*.45);else if(h.e=='m')c.a={x:q.x,y:q.y};
+  else{c[h.e]={x:q.x,y:q.y};if(c.path)push(c.path,q)}}
+/* o traço deu quase uma volta em torno do próprio centro? então é tambor */
+function round(p){if(p.length<8)return null;const m={x:0,y:0};for(const q of p){m.x+=q.x/p.length;m.y+=q.y/p.length}
+  let turn=0,rad=0,last=null;for(const q of p){const a=Math.atan2((q.y-m.y)*H,(q.x-m.x)*W);if(last!==null){let d=a-last;d-=2*Math.PI*Math.round(d/2/Math.PI);turn+=d}last=a;rad+=gap(q,m)/p.length}
+  return Math.abs(turn)>4.6&&rad>20?{m,rad}:null}
 let T0=0;
-function drop(h){if(!T0)T0=performance.now()+6000;h.c.mute=performance.now()+350;if(long(h.c)<60)lines=lines.filter(c=>c!=h.c)}
+function drop(h){if(!T0)T0=performance.now()+6000;h.c.mute=performance.now()+350;const c=h.c,o=c.path&&round(c.path);delete c.path;
+  if(o){c.a=o.m;c.r=Math.min(o.rad,Math.min(W,H)*.45);c.amp=0}if(c.r?c.r<20:long(c)<60)lines=lines.filter(l=>l!=c)}
+const tap=q=>{for(const c of lines)if(c.r&&off(c,q)<c.r)beat(c,.7,q.x)};
+function stroke(p,col,w){g.beginPath();p.forEach((q,i)=>g[i?'lineTo':'moveTo'](q.x*W,q.y*H));g.lineCap=g.lineJoin='round';g.strokeStyle='#0b1c73';g.lineWidth=w+5;g.stroke();g.strokeStyle=col;g.lineWidth=w;g.stroke()}
+function drum(c,T){const s=(T-c.t)/1000,A=c.amp*Math.exp(-s*9),R=c.r*(1+.13*A),x=c.a.x*W,y=c.a.y*H;
+  g.beginPath();g.arc(x,y,R,0,7);g.globalAlpha=.28+.6*A;g.fillStyle=COL[c.k];g.fill();g.globalAlpha=1;
+  for(const[w,f]of[[11,'#0b1c73'],[6,COL[c.k]]]){g.lineWidth=w;g.strokeStyle=f;g.stroke()}
+  if(A>.02){g.beginPath();g.arc(x,y,c.r+60*(1-Math.exp(-s*6)),0,7);g.globalAlpha=A;g.lineWidth=4;g.stroke();g.globalAlpha=1}
+  g.font='700 '+Math.max(13,Math.min(20,c.r*.36))+'px Outfit,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=5;g.strokeStyle='#0b1c73';const n=KIT[piece(c)][1];g.strokeText(n,x,y);g.fillStyle='#fff';g.fillText(n,x,y)}
+/* enquanto cria: traço curvo mostra o caminho, traço reto mostra a corda */
+function trail(p){let L=0;for(let i=1;i<p.length;i++)L+=gap(p[i-1],p[i]);return L>1.35*gap(p[0],p[p.length-1])&&L>50}
+const show=(c,T)=>{if(c.r)drum(c,T);else if(c.path&&trail(c.path))stroke(c.path,COL[c.k],6);else string(c,T)};
 /* a ponta do dedo foi de p até q: toca toda corda que ela atravessou */
 function sweep(p,q){const v=gap(p,q);if(v<1||v>Math.max(W,H)*.4)return;
   const side=(a,b,c)=>(b.x-a.x)*W*(c.y-a.y)*H-(b.y-a.y)*H*(c.x-a.x)*W;
-  for(const c of lines)if(side(c.a,c.b,p)>0!=side(c.a,c.b,q)>0&&side(p,q,c.a)>0!=side(p,q,c.b)>0)pluck(c,Math.min(1,v/(Math.max(W,H)*.09)),q.x)}
-const label=()=>$('draw').textContent=mode=='touch'?(making?'Criando cordas. Toque para tocar':'Tocando. Toque para criar'):cur?'Criando…':'Segure para criar';
+  for(const c of lines)if(c.r){if(off(c,p)>c.r&&off(c,q)<=c.r&&v>W*.012)beat(c,Math.min(1,v/(Math.max(W,H)*.09)),q.x)}
+    else if(side(c.a,c.b,p)>0!=side(c.a,c.b,q)>0&&side(p,q,c.a)>0!=side(p,q,c.b)>0)pluck(c,Math.min(1,v/(Math.max(W,H)*.09)),q.x)}
+const label=()=>$('draw').textContent=mode=='touch'?(making?'Criando. Toque para tocar':'Tocando. Toque para criar'):cur?'Criando…':'Segure para criar';
 const begin=()=>{if(!cur&&finger){cur=take(finger);$('draw').classList.add('on');label()}};
 function end(){if(cur){drop(cur);cur=null}$('draw').classList.remove('on');label()}
 function string(c,T){const L=long(c)||1,nx=-(c.b.y-c.a.y)*H/L,ny=(c.b.x-c.a.x)*W/L,s=(T-c.t)/1000,A=Math.min(c.amp,L*.09)*Math.exp(-s*2.6)*Math.cos(s*52);
@@ -141,18 +174,18 @@ function frame(){
   requestAnimationFrame(frame);g.setTransform(D,0,0,D,0,0);g.fillStyle='#1433c9';g.fillRect(0,0,W,H);
   const live=stream&&v.videoWidth&&(mode=='show'||mode=='air'||mode=='hand');if(live)cover(g,W,H);
   if(mode=='show'){g.lineWidth=5;g.strokeStyle='#ffd83d';g.beginPath();g.arc(W/2,H*.45,34,0,7);g.stroke()}
-  if(mode=='air'&&live&&ref){track();say(finger?(lines.length?'':'Achei! Segure o botão e mexa o dedo para criar uma corda'):'Perdi o dedo. Mostre de novo ou ajuste a sensibilidade');if(finger&&!lost){if(cur)pull(cur,finger);else if(old)sweep(old,finger);old=finger}else old=null}
-  if(mode=='hand'&&live&&lm){see();if(performance.now()>held)say(!hands.length?'Mostre a mão para a câmera':!lines.length?'Faça uma pinça, segure parada até o círculo fechar e puxe':T0>performance.now()?'Agora passe os dedos por cima. Para esticar, pegue uma ponta com a pinça':'')}
+  if(mode=='air'&&live&&ref){track();say(finger?(lines.length?'':'Achei! Segure o botão e puxe para uma corda ou faça um círculo'):'Perdi o dedo. Mostre de novo ou ajuste a sensibilidade');if(finger&&!lost){if(cur)pull(cur,finger);else if(old)sweep(old,finger);old=finger}else old=null}
+  if(mode=='hand'&&live&&lm){see();if(performance.now()>held)say(!hands.length?'Mostre a mão para a câmera':!lines.length?'Faça uma pinça, segure parada até o círculo fechar e puxe':T0>performance.now()?'Passe os dedos por cima para tocar. Se a pinça fizer um círculo, nasce um tambor':'')}
   if(mr){const q=(performance.now()-recAt)/1000|0;$('rec').textContent='Parar '+q+'s';if(q>=60&&mr.state=='recording')mr.stop()}
-  const T=performance.now();if(mode=='home')demo.forEach((c,i)=>{if((T/1000+i*.35)%3<.03&&T-c.t>500){c.t=T;c.amp=16}});
-  for(const c of mode=='home'?demo:lines)string(c,T);
+  const T=performance.now();if(mode=='home')demo.forEach((c,i)=>{if((T/1000+i*.35)%3<.03&&T-c.t>500){c.t=T;c.amp=c.r?1:16}});
+  for(const c of mode=='home'?demo:lines)show(c,T);
   if(mode=='hand')skeleton();
   if(mode=='air'&&finger){dot(finger.x,finger.y,14,'#0b1c73');dot(finger.x,finger.y,10,cur?'#ff6a4d':'#ffd83d')}
 }
 function go(m){end();for(const k in pens)if(pens[k].g)drop(pens[k].g);pens={};old=null;hands=[];mode=m;$('home').hidden=true;$('bar').hidden=false;const a=m=='air',w=m=='show';
   $('sens').hidden=!a;$('draw').hidden=!(a||m=='touch');label();$('ready').hidden=!w;$('again').hidden=!(a||m=='hand');$('again').textContent=a?'Outro dedo':'Seguir por cor';$('flip').hidden=!(a||w||m=='hand');
   for(const i of['undo','clear'])$(i).hidden=w;
-  say(w?'Encha o círculo com a ponta do dedo. Uma tampinha colorida funciona ainda melhor.':m=='touch'?'Arraste para criar uma corda':'')}
+  say(w?'Encha o círculo com a ponta do dedo. Uma tampinha colorida funciona ainda melhor.':m=='touch'?'Arraste para criar uma corda ou faça um círculo para um tambor':'')}
 const stop=()=>{stream&&stream.getTracks().forEach(t=>t.stop());stream=null};
 const WHY={NotAllowedError:'A câmera está bloqueada para este site. Libere nas permissões do navegador e tente de novo. Se abriu o link dentro de outro app, abra no Chrome ou Safari.',
   NotReadableError:'A câmera está ocupada. Feche outras abas ou apps que usam a câmera e tente de novo.',NotFoundError:'Não achei câmera neste aparelho.',
@@ -194,7 +227,7 @@ $('draw').onpointerdown=e=>{e.preventDefault();sound();if(mode=='touch'){making=
 $('draw').onpointerup=$('draw').onpointercancel=()=>{if(mode!='touch')end()};$('draw').oncontextmenu=e=>e.preventDefault();
 addEventListener('keydown',e=>{if(e.code=='Space'&&mode=='air'){e.preventDefault();if(!e.repeat)begin()}});addEventListener('keyup',e=>{if(e.code=='Space'&&mode=='air')end()});
 const pt=e=>({x:e.clientX/W,y:e.clientY/H});
-c.onpointerdown=e=>{if(mode!='touch')return;sound();c.setPointerCapture(e.pointerId);say('');old=pt(e);if(making)cur=take(old)};
+c.onpointerdown=e=>{if(mode!='touch')return;sound();c.setPointerCapture(e.pointerId);say('');old=pt(e);if(making)cur=take(old);else tap(old)};
 c.onpointermove=e=>{if(mode!='touch'||!old)return;const q=pt(e);if(cur)pull(cur,q);else sweep(old,q);old=q};c.onpointerup=c.onpointercancel=()=>{if(mode=='touch'){end();old=null}};
 document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden){ac.suspend();if(mr)mr.stop();if(stream){resume=mode;stop()}}else{if($('take').hidden)ac.resume();if(resume){const m=resume;resume=null;open(m)}}});
 frame();
