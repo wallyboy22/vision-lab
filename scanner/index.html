@@ -45,10 +45,12 @@ p{margin:0 0 16px;max-width:34em}
 #modes{display:flex;gap:6px;overflow-x:auto;max-width:calc(100vw - 24px);scrollbar-width:none}
 #modes button{flex:none;min-height:44px;padding:4px 14px;border-radius:22px;background:#0b1c7399;font-size:15px}
 #modes button[aria-pressed=true]{background:#ffd83d;color:#0b1c73}
+#cred{font-size:13px;line-height:1.35;opacity:.85}#cred a{color:#fff}
 </style></head><body>
 <video id="v" playsinline muted></video><canvas id="c"></canvas>
 <section id="home"><h1>Scanner</h1>
 <p>Aponte para o rosto e suba o controle da direita: pele, crânio, cérebro e miolo. O de baixo corta de lado, para comparar. É só brincadeira, não é exame.</p>
+<p id="cred">Anatomia: BodyParts3D, © The Database Center for Life Science, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
 <div class="row"><button class="main" id="cam">Abrir câmera</button></div></section>
 <div id="msg" role="status" hidden></div>
 <div id="deep" class="track" role="slider" tabindex="0" aria-label="Profundidade" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" hidden></div>
@@ -73,14 +75,15 @@ const load=()=>loading||(loading=(async()=>{const m=await import(MP+'/vision_bun
   try{lm=await make('GPU')}catch(e){lm=await make('CPU')}})().catch(e=>{loading=null;throw e}));
 
 const head3d=criarCabeca(document.createElement('canvas'));
+if(head3d)head3d.pronta.catch(e=>{console.error(e);head3d.erro=1});
 let theme=0,depth=.3,side=1,res=.75,slow=0,heads=[],seen=0;
 /* ---- pose da cabeça a partir dos pontos do rosto ---- */
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dotp=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],len=a=>Math.hypot(...a)||1e-6,unit=a=>{const l=len(a);return a.map(n=>n/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const axes=(x,y)=>{x=unit(x);y=unit(sub(y,x.map(n=>n*dotp(x,y))));return[...x,...y,...cross(x,y)]};
 function pose(l){const z=Math.max(W/v.videoWidth,H/v.videoHeight),a=v.videoWidth*z,b=v.videoHeight*z;
   const P=i=>[(W-a)/2+l[i].x*a,H-((H-b)/2+l[i].y*b),-l[i].z*a],mid=(...k)=>k.map(P).reduce((m,p)=>m.map((n,i)=>n+p[i]/k.length),[0,0,0]);
-  const R=axes(sub(P(454),P(234)),sub(P(10),P(152))),C=mid(234,454),s=len(sub(P(454),P(234)))/2,up=R.slice(3,6);
-  const open=len(sub(P(13),P(14)))/s,ye=dotp(sub(mid(33,133,362,263),C),up)/s,yc=dotp(sub(P(152),C),up)/s+open,k=Math.min(1.3,Math.max(.8,(ye-yc)/1.7));
+  const R=axes(sub(P(454),P(234)),sub(P(10),P(152))),C=mid(234,454),s=len(sub(P(454),P(234)))/2,up=R.slice(3,6); /* a proporção olho-queixo do modelo é OLHO_QUEIXO */
+  const open=len(sub(P(13),P(14)))/s,ye=dotp(sub(mid(33,133,362,263),C),up)/s,yc=dotp(sub(P(152),C),up)/s+open,k=Math.min(1.3,Math.max(.8,(ye-yc)/OLHO_QUEIXO));
   return{c:[C[0],C[1]],s,R,fit:[k,ye-.3*k],jaw:Math.min(.5,Math.max(0,open*.75-.02))}}
 function blend(o,n){const k=Math.min(.95,.45+Math.hypot(n.c[0]-o.c[0],n.c[1]-o.c[1])/o.s*2),m=(a,b,q=k)=>a+(b-a)*q,R=o.R.map((x,i)=>m(x,n.R[i],.6));
   return{c:o.c.map((x,i)=>m(x,n.c[i])),s:m(o.s,n.s,.4),R:axes(R.slice(0,3),R.slice(3,6)),fit:o.fit.map((x,i)=>m(x,n.fit[i],.25)),jaw:m(o.jaw,n.jaw,.7)}}
@@ -90,9 +93,9 @@ function see(){
   heads=f.map(l=>{const n=pose(l);let b=-1,d=n.s*1.5;old.forEach((o,i)=>{const e=o?Math.hypot(o.c[0]-n.c[0],o.c[1]-n.c[1]):1e9;if(e<d){d=e;b=i}});if(b<0)return n;const o=old[b];old[b]=null;return blend(o,n)})}
 
 function paint(list,flip,dep,sid,th){
-  if(!head3d)return;head3d.limpar(W,H,res);const L=sid>=.95?9:sid<=.05?-9:-1.35+2.7*sid;
-  for(const h of list)head3d.desenhar(h,{tema:th,fundo:dep,lado:L,espelho:flip,px:res,t:performance.now()/1000%600});
-  g.save();if(flip){g.translate(W,0);g.scale(-1,1)}g.drawImage(head3d.canvas,0,0,W,H);
+  if(!head3d||!head3d.ok)return;const px=Math.min(D,res*(th?1.15:1.9)),x=Math.min(1,Math.max(0,(dep-.03)/.21)),some=x*x*(3-2*x);if(!some)return;head3d.limpar(W,H,px);const L=sid>=.95?9:sid<=.05?-9:-1.35+2.7*sid;
+  for(const h of list)head3d.desenhar(h,{tema:th,fundo:dep,lado:L,espelho:flip,px,t:performance.now()/1000%600});
+  g.save();if(flip){g.translate(W,0);g.scale(-1,1)}g.globalAlpha=some;g.drawImage(head3d.canvas,0,0,W,H);g.globalAlpha=1;
   if(Math.abs(L)<5&&dep>.03)for(const h of list){const n=Math.hypot(h.R[0],h.R[1])||1,x=h.R[0]/n,y=h.R[1]/n,q=flip?-L:L,X=h.c[0]+x*q*h.s,Y=H-h.c[1]-y*q*h.s;
     for(const[w,f]of[[6,'#0b1c73'],[2.5,'#fff']]){g.beginPath();g.moveTo(X-y*2*h.s,Y-x*2*h.s);g.lineTo(X+y*1.6*h.s,Y+x*1.6*h.s);g.lineWidth=w;g.lineCap='round';g.strokeStyle=f;g.stroke()}}
   g.restore()}
@@ -102,8 +105,8 @@ function frame(){
   if(dt<400){slow=slow*.93+dt*.07;if(slow>42&&res>.4){res-=.05;slow=25}} /* aparelho lento: baixa a resolução do 3D */
   g.setTransform(D,0,0,D,0,0);g.fillStyle='#0b5563';g.fillRect(0,0,W,H);
   try{
-  if(mode=='home'){const a=.55*Math.sin(T/1700),b=.08*Math.sin(T/1300);paint([{c:[W/2,H*.705],s:Math.min(W*.27,H*.125),R:[Math.cos(a),Math.sin(b)*Math.sin(a),-Math.cos(b)*Math.sin(a),0,Math.cos(b),Math.sin(b),Math.sin(a),-Math.sin(b)*Math.cos(a),Math.cos(b)*Math.cos(a)],fit:[1,0],jaw:.12+.12*Math.sin(T/600)}],false,.62+.38*Math.sin(T/2400),1,0)}
-  else if(stream&&v.videoWidth){cover(g,W,H);if(lm){see();paint(heads,facing=='user',depth,side,theme);if(T>held)say(heads.length?'':'Mostre o rosto para a câmera')}}
+  if(mode=='home'){const a=.55*Math.sin(T/1700),b=.08*Math.sin(T/1300);paint([{c:[W/2,H*.72],s:Math.min(W*.3,H*.135),R:[Math.cos(a),Math.sin(b)*Math.sin(a),-Math.cos(b)*Math.sin(a),0,Math.cos(b),Math.sin(b),Math.sin(a),-Math.sin(b)*Math.cos(a),Math.cos(b)*Math.cos(a)],fit:[1,0],jaw:.1+.1*Math.sin(T/600)}],false,.62+.38*Math.sin(T/2400),1,0)}
+  else if(stream&&v.videoWidth){cover(g,W,H);if(lm){see();paint(heads,facing=='user',depth,side,theme);if(T>held)say(!head3d||head3d.erro?'O modelo do crânio não carregou. Confira a internet e recarregue a página.':!head3d.ok?'Carregando o crânio…':heads.length?'':'Mostre o rosto para a câmera')}}
   }catch(e){if(!frame.bad){frame.bad=1;console.error(e);held=1/0;say('O 3D não funcionou neste aparelho ('+String(e.message||e).slice(0,80)+')')}}
   if(mr){const n=(T-recAt)/1000|0;$('sec').textContent=n+' s';if(n>=60&&mr.state=='recording')mr.stop()}
 }

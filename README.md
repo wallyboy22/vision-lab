@@ -49,7 +49,11 @@ O controle da direita vai entrando: rosto, crânio, cérebro e miolo. O de baixo
 
 Dá para escolher o que tem dentro: um cérebro normal, centopeias, insetos, uma cobra, nada (ou quase nada) ou uma turbina num crânio de aço parafusado.
 
+No miolo aparecem o corpo caloso, os ventrículos (azul), o tálamo (laranja), os núcleos da base (roxo), o hipocampo (verde), o cerebelo e o tronco.
+
 É ilustração. Não mostra nada real de dentro de ninguém e não serve como exame.
+
+Anatomia: BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International. Usei [esta cópia em STL](https://github.com/Kevin-Mattheus-Moerman/BodyParts3D), juntei as peças da cabeça e reduzi de 2 milhões para 300 mil triângulos (`scanner/cabeca.bin`).
 
 ## Mapa
 
@@ -81,7 +85,7 @@ As medidas são aproximadas. A escala vem da íris, que tem uns 11,7 mm em quase
 - **MediaPipe Face Landmarker** acha 478 pontos no rosto. Deles saem a posição, o tamanho e o giro da cabeça.
 - **MediaPipe Object Detector**, com o modelo EfficientDet-Lite0, acha os objetos.
 - **geotiff.js** lê só os pedaços do mapa que aparecem na tela, de arquivos de mais de 1 GB.
-- **WebGL** desenha o scanner. O crânio e o que tem dentro não são modelos prontos: são fórmulas, calculadas pixel a pixel (`scanner/cabeca.js`).
+- **WebGL** desenha o scanner. Os ossos, o cérebro e as estruturas internas são de um modelo de anatomia real. Os bichos, a cobra e a turbina são fórmulas, calculadas pixel a pixel (`scanner/cabeca.js`).
 - **Canvas** desenha a câmera, o esqueleto da mão e as cordas.
 - **Web Audio** toca as notas, numa escala pentatônica. O som de corda é sintetizado com o algoritmo de Karplus-Strong, e a bateria com osciladores e ruído. Não tem nenhum áudio gravado.
 - **MediaRecorder** grava o que está na tela junto com o som.
