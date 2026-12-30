@@ -12,11 +12,15 @@ Comecei a ver no Instagram uns vídeos de gente controlando coisas na tela com a
 
 https://wallyboy22.github.io/vision-lab/maestro/
 
-Você faz uma pinça com o polegar e o indicador, segura meio segundo e puxa: nasce uma corda. A espera evita criar corda sem querer enquanto toca. Ela fica muda até você passar os dedos por cima, aí balança e soa como corda de violão. Corda curta é aguda, corda comprida é grave. Passar mais rápido toca mais forte.
+Junte as duas mãos em pinça e afaste: nasce uma corda entre elas. Ela fica muda até você passar os dedos por cima, aí vibra, solta faísca e soa. Corda curta é aguda, corda comprida é grave. Passar mais rápido toca mais forte.
 
-Para mudar o tamanho, pegue uma das pontas com a pinça e estique ou encurte. Encolher até sumir apaga a corda.
+O melhor é segurar uma ponta com uma mão e tocar com a outra: a nota vai mudando com o tamanho. São cinco notas (dó, ré, mi bemol, sol e lá bemol), cada uma com a sua cor.
 
-Se em vez de puxar você fizer um círculo com a pinça, nasce um tambor. O tamanho escolhe a peça: pequeno é chimbal, depois vêm caixa, tom e bumbo. Toca quando a ponta do dedo entra nele. Para mudar o tamanho, pegue pela borda. Para mudar de lugar, pegue pelo meio.
+Com uma mão só, segure a pinça meio segundo e puxe. A espera evita criar corda sem querer. Para apagar uma corda, encolha até sumir.
+
+O painel no canto mostra o que o código está entendendo: distância entre os dedos, velocidade e nota.
+
+Se em vez de puxar você fizer um círculo com a pinça de uma mão, nasce um tambor. O tamanho escolhe a peça: pequeno é chimbal, depois vêm caixa, tom e bumbo. Toca quando a ponta do dedo entra nele. Para mudar o tamanho, pegue pela borda. Para mudar de lugar, pegue pelo meio.
 
 Cabem dezesseis peças, entre cordas e tambores.
 
@@ -92,7 +96,7 @@ As medidas são aproximadas. A escala vem da íris, que tem uns 11,7 mm em quase
 - **geotiff.js** lê só os pedaços do mapa que aparecem na tela, de arquivos de mais de 1 GB.
 - **WebGL** desenha o scanner. Os ossos, o cérebro e as estruturas internas são de um modelo de anatomia real. A cobra e a turbina são fórmulas, calculadas pixel a pixel (`scanner/cabeca.js`).
 - **Canvas** desenha a câmera, o esqueleto da mão e as cordas.
-- **Web Audio** toca as notas, numa escala pentatônica. O som de corda é sintetizado com o algoritmo de Karplus-Strong, e a bateria com osciladores e ruído. Não tem nenhum áudio gravado.
+- **Web Audio** toca as notas, em cinco notas que combinam entre si. O som de corda é sintetizado com o algoritmo de Karplus-Strong, e a bateria com osciladores e ruído. Não tem nenhum áudio gravado.
 - **MediaRecorder** grava o que está na tela junto com o som.
 
 É HTML e JavaScript puro, sem framework e sem build. O MediaPipe e o geotiff.js vêm de CDN, então a página precisa de internet para carregar.
