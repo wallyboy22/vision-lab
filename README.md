@@ -39,11 +39,23 @@ Você mostra as duas mãos e as pontas dos polegares e dos indicadores viram os 
 
 Precisa das duas mãos livres, então apoie o celular em algum lugar.
 
-A ideia é evoluir para um raio-x de mentira dentro da moldura.
+## Scanner
+
+https://wallyboy22.github.io/vision-lab/scanner/
+
+Um raio-x de brincadeira. O crânio encaixa no seu rosto, gira junto com a cabeça e abre a boca quando você abre.
+
+O controle da direita vai entrando: rosto, crânio, cérebro e miolo. O de baixo corta de lado, para ficar metade rosto e metade scanner.
+
+Dá para escolher o que tem dentro: um cérebro normal, centopeias, insetos, uma cobra, nada (ou quase nada) ou uma turbina num crânio de aço parafusado.
+
+É ilustração. Não mostra nada real de dentro de ninguém e não serve como exame.
 
 ## Como funciona
 
 - **MediaPipe Hand Landmarker**, do Google, acha 21 pontos em cada mão. A distância entre a ponta do polegar e a do indicador diz se a pinça está fechada.
+- **MediaPipe Face Landmarker** acha 478 pontos no rosto. Deles saem a posição, o tamanho e o giro da cabeça.
+- **WebGL** desenha o scanner. O crânio e o que tem dentro não são modelos prontos: são fórmulas, calculadas pixel a pixel (`scanner/cabeca.js`).
 - **Canvas** desenha a câmera, o esqueleto da mão e as cordas.
 - **Web Audio** toca as notas, numa escala pentatônica. O som de corda é sintetizado com o algoritmo de Karplus-Strong, e a bateria com osciladores e ruído. Não tem nenhum áudio gravado.
 - **MediaRecorder** grava o que está na tela junto com o som.
@@ -59,7 +71,3 @@ python3 -m http.server
 ```
 
 Depois abra http://localhost:8000. Abrir o arquivo direto, sem servidor, pode bloquear a câmera.
-
-## Próximo
-
-Um scanner de cabeça, que encaixa um crânio 3D por cima do rosto e parece um raio-x.
