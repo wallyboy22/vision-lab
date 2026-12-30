@@ -31,7 +31,7 @@ input{accent-color:#ffd83d;width:130px;height:44px}
 </style></head><body>
 <video id="v" playsinline muted></video><canvas id="c"></canvas>
 <section id="home"><h1>Maestro</h1>
-<p>Junte o polegar e o indicador e puxe para criar uma corda. Depois passe os dedos por cima para tocar. Corda curta soa aguda, corda comprida soa grave.</p>
+<p>Faça uma pinça com o polegar e o indicador, segure meio segundo e puxe para criar uma corda. Depois abra a mão e passe os dedos por cima para tocar. Corda curta soa aguda, corda comprida soa grave.</p>
 <div class="row"><button class="main" id="cam">Abrir câmera</button><button id="touch">Usar na tela</button></div></section>
 <div id="msg" role="status" hidden></div>
 <div id="bar" hidden>
@@ -106,20 +106,25 @@ function see(){
     if(id===null){id='m'+ts+i;pens[id]={tip:{}}}
     const n=pens[id];used[id]=1;n.miss=0;n.at=h[9];
     const pinch=gap(h[4],h[8])/(gap(h[0],h[9])||1),q={x:(h[4].x+h[8].x)/2,y:(h[4].y+h[8].y)/2};
-    if(!n.g&&pinch<.28){n.q=q;n.g=take(q)}
+    /* criar pede pinça parada por HOLD ms; pegar uma ponta que já existe é mais rápido */
+    const T=performance.now();
+    if(!n.g){if(pinch>.45)n.w=null;else if(n.w||pinch<.28){if(!n.w||gap(n.w.q,q)>32)n.w={t:T,q};
+      n.w.p=Math.min(1,(T-n.w.t)/(near(q)?GRAB:HOLD));n.w.at=q;if(n.w.p==1){n.w=null;n.q=q;n.g=take(q)}}}
     if(n.g){n.q={x:n.q.x+(q.x-n.q.x)*.6,y:n.q.y+(q.y-n.q.y)*.6};if(pinch>.45){drop(n.g);n.g=null}else pull(n.g,n.q);n.tip={}}
-    else for(const j of[4,8,12,16,20]){if(j<9&&pinch<.45){n.tip[j]=null;continue}if(n.tip[j])sweep(n.tip[j],h[j]);n.tip[j]=h[j]}});
-  for(const k in pens)if(!used[k]){pens[k].tip={};if(++pens[k].miss>8){if(pens[k].g)drop(pens[k].g);delete pens[k]}}
+    else for(const j of[8,12,16,20]){if(j==8&&pinch<.6){n.tip[j]=null;continue}if(n.tip[j])sweep(n.tip[j],h[j]);n.tip[j]=h[j]}});
+  for(const k in pens)if(!used[k]){pens[k].tip={};pens[k].w=null;if(++pens[k].miss>8){if(pens[k].g)drop(pens[k].g);delete pens[k]}}
 }
-function skeleton(){for(const h of hands){g.lineCap='round';for(const[w,f]of[[7,'#0b1c73'],[3,'#fff']]){g.beginPath();for(const[a,b]of BONES){g.moveTo(h[a].x*W,h[a].y*H);g.lineTo(h[b].x*W,h[b].y*H)}g.lineWidth=w;g.strokeStyle=f;g.stroke()}
+function skeleton(){for(const k in pens){const w=pens[k].w;if(w&&w.p>.15){for(const[l,f]of[[11,'#0b1c73'],[6,'#ffd83d']]){g.beginPath();g.arc(w.at.x*W,w.at.y*H,26,-Math.PI/2,-Math.PI/2+w.p*2*Math.PI);g.lineWidth=l;g.strokeStyle=f;g.stroke()}}}
+  for(const h of hands){g.lineCap='round';for(const[w,f]of[[7,'#0b1c73'],[3,'#fff']]){g.beginPath();for(const[a,b]of BONES){g.moveTo(h[a].x*W,h[a].y*H);g.lineTo(h[b].x*W,h[b].y*H)}g.lineWidth=w;g.strokeStyle=f;g.stroke()}
   h.forEach((q,i)=>dot(q.x,q.y,i==4||i==8?8:5,i==4||i==8?'#ffd83d':'#ff6a4d'))}}
 
 /* cordas: pegar uma ponta que já existe ou criar uma nova */
-function take(q){let best=null,d=46;for(const c of lines)for(const e of['a','b']){const m=gap(c[e],q);if(m<d){d=m;best={c,e}}}
-  if(best)return best;const c={a:{...q},b:{...q},k:made++%5,amp:0,t:0,mute:0};lines.push(c);if(lines.length>MAX)lines.shift();return{c,e:'b'}}
+const HOLD=450,GRAB=160;
+function near(q){let best=null,d=46;for(const c of lines)for(const e of['a','b']){const m=gap(c[e],q);if(m<d){d=m;best={c,e}}}return best}
+function take(q){const best=near(q);if(best)return best;const c={a:{...q},b:{...q},k:made++%5,amp:0,t:0,mute:0};lines.push(c);if(lines.length>MAX)lines.shift();return{c,e:'b'}}
 const pull=(h,q)=>{h.c[h.e]={x:q.x,y:q.y};h.c.mute=performance.now()+300};
 let T0=0;
-function drop(h){if(!T0)T0=performance.now()+6000;h.c.mute=performance.now()+350;if(long(h.c)<36)lines=lines.filter(c=>c!=h.c)}
+function drop(h){if(!T0)T0=performance.now()+6000;h.c.mute=performance.now()+350;if(long(h.c)<60)lines=lines.filter(c=>c!=h.c)}
 /* a ponta do dedo foi de p até q: toca toda corda que ela atravessou */
 function sweep(p,q){const v=gap(p,q);if(v<1||v>Math.max(W,H)*.4)return;
   const side=(a,b,c)=>(b.x-a.x)*W*(c.y-a.y)*H-(b.y-a.y)*H*(c.x-a.x)*W;
@@ -137,7 +142,7 @@ function frame(){
   const live=stream&&v.videoWidth&&(mode=='show'||mode=='air'||mode=='hand');if(live)cover(g,W,H);
   if(mode=='show'){g.lineWidth=5;g.strokeStyle='#ffd83d';g.beginPath();g.arc(W/2,H*.45,34,0,7);g.stroke()}
   if(mode=='air'&&live&&ref){track();say(finger?(lines.length?'':'Achei! Segure o botão e mexa o dedo para criar uma corda'):'Perdi o dedo. Mostre de novo ou ajuste a sensibilidade');if(finger&&!lost){if(cur)pull(cur,finger);else if(old)sweep(old,finger);old=finger}else old=null}
-  if(mode=='hand'&&live&&lm){see();if(performance.now()>held)say(!hands.length?'Mostre a mão para a câmera':!lines.length?'Junte o polegar e o indicador e puxe para criar uma corda':T0>performance.now()?'Agora passe os dedos por cima. Para esticar, pegue uma ponta com a pinça':'')}
+  if(mode=='hand'&&live&&lm){see();if(performance.now()>held)say(!hands.length?'Mostre a mão para a câmera':!lines.length?'Faça uma pinça, segure parada até o círculo fechar e puxe':T0>performance.now()?'Agora passe os dedos por cima. Para esticar, pegue uma ponta com a pinça':'')}
   if(mr){const q=(performance.now()-recAt)/1000|0;$('rec').textContent='Parar '+q+'s';if(q>=60&&mr.state=='recording')mr.stop()}
   const T=performance.now();if(mode=='home')demo.forEach((c,i)=>{if((T/1000+i*.35)%3<.03&&T-c.t>500){c.t=T;c.amp=16}});
   for(const c of mode=='home'?demo:lines)string(c,T);

@@ -12,7 +12,7 @@ Comecei a ver no Instagram uns vídeos de gente controlando coisas na tela com a
 
 https://wallyboy22.github.io/vision-lab/maestro/
 
-Você junta o polegar e o indicador e puxa: nasce uma corda. Ela fica muda até você passar os dedos por cima, aí balança e soa como corda de violão. Corda curta é aguda, corda comprida é grave. Passar mais rápido toca mais forte.
+Você faz uma pinça com o polegar e o indicador, segura meio segundo e puxa: nasce uma corda. A espera evita criar corda sem querer enquanto toca. Ela fica muda até você passar os dedos por cima, aí balança e soa como corda de violão. Corda curta é aguda, corda comprida é grave. Passar mais rápido toca mais forte.
 
 Para mudar o tamanho, pegue uma das pontas com a pinça e estique ou encurte. Encolher até sumir apaga a corda. Cabem doze de uma vez.
 
