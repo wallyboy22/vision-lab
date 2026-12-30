@@ -53,7 +53,7 @@ const $=i=>document.getElementById(i),v=$('v'),c=$('c'),g=c.getContext('2d');
 const COL=['#ffd83d','#ff6a4d','#5ff0b0','#ffffff','#ff9ed2'],SCALE=[0,2,4,7,9],MAX=16;
 const demo=[[.12,.12,.88,.16],[.18,.24,.8,.27],[.26,.36,.7,.38]].map((q,k)=>({a:{x:q[0],y:q[1]},b:{x:q[2],y:q[3]},k,amp:0,t:0,mute:0}));
 demo[2]={a:{x:.27,y:.42},r:52,k:2,amp:0,t:0,mute:0};demo.push({a:{x:.7,y:.4},r:34,k:4,amp:0,t:0,mute:0});
-let mode='home',lines=[],cur=null,finger=null,lost=0,ref=null,facing='environment',stream=null,ac=null,out=null,held=0,made=0,old=null,making=true,W=0,H=0,D=1,tape=null,mr=null,recAt=0,url='';
+let mode='home',lines=[],cur=null,finger=null,lost=0,ref=null,facing='user',stream=null,ac=null,out=null,held=0,made=0,old=null,making=true,W=0,H=0,D=1,tape=null,mr=null,recAt=0,url='';
 const name=(i,t)=>{$(i).title=t;$(i).setAttribute('aria-label',t)};
 const say=t=>{$('msg').hidden=!t;if($('msg').textContent!==t)$('msg').textContent=t};
 const size=()=>{D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D};
