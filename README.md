@@ -31,6 +31,16 @@ Abra no Chrome ou no Safari do celular e libere a câmera. O vídeo é processad
 
 É uma primeira versão. A sensibilidade da pinça ainda precisa de ajuste.
 
+## Moldura
+
+https://wallyboy22.github.io/vision-lab/moldura/
+
+Você mostra as duas mãos e as pontas dos polegares e dos indicadores viram os quatro cantos de uma moldura. O que estiver dentro dela aparece com outro filtro: negativo, térmico (só as cores, não mede temperatura) ou contorno. Mexeu a mão, a moldura acompanha.
+
+Precisa das duas mãos livres, então apoie o celular em algum lugar.
+
+A ideia é evoluir para um raio-x de mentira dentro da moldura.
+
 ## Como funciona
 
 - **MediaPipe Hand Landmarker**, do Google, acha 21 pontos em cada mão. A distância entre a ponta do polegar e a do indicador diz se a pinça está fechada.

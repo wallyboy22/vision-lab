@@ -20,11 +20,18 @@ p{margin:0 0 16px;max-width:34em}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 #msg{position:fixed;top:12px;left:16px;right:16px;margin:auto;width:fit-content;max-width:440px;background:#0b1c73;border-radius:12px;padding:9px 14px;text-align:center}
 #bar{position:fixed;inset:auto 0 0;padding:10px 12px 16px;display:grid;gap:9px;justify-items:center}
-#bar .row{justify-content:center}
-#draw,#ready{width:min(100%,420px);min-height:68px;font-size:20px;touch-action:none}
+#draw,#ready{width:min(100%,340px);min-height:54px;font-size:17px;touch-action:none}
 #draw.on{background:#ff6a4d;color:#210a04}
 label{display:flex;align-items:center;gap:10px;background:#0b1c73;border-radius:12px;padding:0 14px;min-height:44px;font-size:14px}
-#rec.on{background:#ff6a4d;color:#210a04}
+#tools{display:flex;gap:4px;align-items:center;background:#0b1c7399;border-radius:30px;padding:4px 8px}
+#tools button{width:46px;height:46px;min-height:0;padding:0;background:none;border-radius:50%;display:grid;place-items:center;position:relative}
+#tools button:active{background:#ffffff33}
+#tools svg{width:23px;height:23px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:#fff}
+#rec::before{content:'';position:absolute;inset:4px;border:3px solid #fff;border-radius:50%}
+#rec i{width:24px;height:24px;border-radius:50%;background:#ff4a35}
+#rec.on i{width:15px;height:15px;border-radius:4px}
+#sec{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:8px;background:#ff4a35;color:#210a04;border-radius:10px;padding:1px 9px;font-size:14px;white-space:nowrap}
+#sec:empty{display:none}
 #take{position:fixed;inset:0;background:#1433c9;padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
 #tv{max-width:100%;max-height:calc(100% - 70px);border-radius:14px;background:#0b1c73}
 input{accent-color:#ffd83d;width:130px;height:44px}
@@ -38,7 +45,7 @@ input{accent-color:#ffd83d;width:130px;height:44px}
 <label id="sens">Sensibilidade <input id="tol" type="range" min="5" max="40" value="16"></label>
 <button class="main" id="ready" hidden>Pronto, é este dedo</button>
 <button class="main" id="draw">Segure para criar</button>
-<div class="row"><button id="rec">Gravar</button><button id="undo">Desfazer</button><button id="clear">Limpar</button><button id="again">Seguir por cor</button><button id="flip">Virar câmera</button></div></div>
+<div id="tools"><button id="undo" aria-label="Desfazer" title="Desfazer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3"/></svg></button><button id="clear" aria-label="Limpar tudo" title="Limpar tudo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button><button id="rec" aria-label="Gravar" title="Gravar"><i></i><b id="sec"></b></button><button id="again" aria-label="Seguir por cor" title="Seguir por cor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/></svg></button><button id="flip" aria-label="Virar câmera" title="Virar câmera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 3v5h-5M20 15a8 8 0 0 1-14 3l-2-2M4 21v-5h5"/></svg></button></div></div>
 <div id="take" hidden><video id="tv" playsinline controls loop></video><div class="row"><button class="main" id="back">Voltar para a câmera</button></div></div>
 <script>
 {
@@ -47,6 +54,7 @@ const COL=['#ffd83d','#ff6a4d','#5ff0b0','#ffffff','#ff9ed2'],SCALE=[0,2,4,7,9],
 const demo=[[.12,.12,.88,.16],[.18,.24,.8,.27],[.26,.36,.7,.38]].map((q,k)=>({a:{x:q[0],y:q[1]},b:{x:q[2],y:q[3]},k,amp:0,t:0,mute:0}));
 demo[2]={a:{x:.27,y:.42},r:52,k:2,amp:0,t:0,mute:0};demo.push({a:{x:.7,y:.4},r:34,k:4,amp:0,t:0,mute:0});
 let mode='home',lines=[],cur=null,finger=null,lost=0,ref=null,facing='environment',stream=null,ac=null,out=null,held=0,made=0,old=null,making=true,W=0,H=0,D=1,tape=null,mr=null,recAt=0,url='';
+const name=(i,t)=>{$(i).title=t;$(i).setAttribute('aria-label',t)};
 const say=t=>{$('msg').hidden=!t;if($('msg').textContent!==t)$('msg').textContent=t};
 const size=()=>{D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D};
 addEventListener('resize',size);size();
@@ -176,14 +184,14 @@ function frame(){
   if(mode=='show'){g.lineWidth=5;g.strokeStyle='#ffd83d';g.beginPath();g.arc(W/2,H*.45,34,0,7);g.stroke()}
   if(mode=='air'&&live&&ref){track();say(finger?(lines.length?'':'Achei! Segure o botão e puxe para uma corda ou faça um círculo'):'Perdi o dedo. Mostre de novo ou ajuste a sensibilidade');if(finger&&!lost){if(cur)pull(cur,finger);else if(old)sweep(old,finger);old=finger}else old=null}
   if(mode=='hand'&&live&&lm){see();if(performance.now()>held)say(!hands.length?'Mostre a mão para a câmera':!lines.length?'Faça uma pinça, segure parada até o círculo fechar e puxe':T0>performance.now()?'Passe os dedos por cima para tocar. Se a pinça fizer um círculo, nasce um tambor':'')}
-  if(mr){const q=(performance.now()-recAt)/1000|0;$('rec').textContent='Parar '+q+'s';if(q>=60&&mr.state=='recording')mr.stop()}
+  if(mr){const q=(performance.now()-recAt)/1000|0;$('sec').textContent=q+' s';if(q>=60&&mr.state=='recording')mr.stop()}
   const T=performance.now();if(mode=='home')demo.forEach((c,i)=>{if((T/1000+i*.35)%3<.03&&T-c.t>500){c.t=T;c.amp=c.r?1:16}});
   for(const c of mode=='home'?demo:lines)show(c,T);
   if(mode=='hand')skeleton();
   if(mode=='air'&&finger){dot(finger.x,finger.y,14,'#0b1c73');dot(finger.x,finger.y,10,cur?'#ff6a4d':'#ffd83d')}
 }
 function go(m){end();for(const k in pens)if(pens[k].g)drop(pens[k].g);pens={};old=null;hands=[];mode=m;$('home').hidden=true;$('bar').hidden=false;const a=m=='air',w=m=='show';
-  $('sens').hidden=!a;$('draw').hidden=!(a||m=='touch');label();$('ready').hidden=!w;$('again').hidden=!(a||m=='hand');$('again').textContent=a?'Outro dedo':'Seguir por cor';$('flip').hidden=!(a||w||m=='hand');
+  $('sens').hidden=!a;$('draw').hidden=!(a||m=='touch');label();$('ready').hidden=!w;$('again').hidden=!(a||m=='hand');name('again',a?'Escolher outro dedo':'Seguir por cor');$('flip').hidden=!(a||w||m=='hand');
   for(const i of['undo','clear'])$(i).hidden=w;
   say(w?'Encha o círculo com a ponta do dedo. Uma tampinha colorida funciona ainda melhor.':m=='touch'?'Arraste para criar uma corda ou faça um círculo para um tambor':'')}
 const stop=()=>{stream&&stream.getTracks().forEach(t=>t.stop());stream=null};
@@ -219,8 +227,8 @@ const canRec=!!(self.MediaRecorder&&c.captureStream);$('rec').hidden=!canRec;
 $('rec').onclick=()=>{if(mr){mr.stop();return}sound();
   try{const type=['video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t)),st=new MediaStream([...c.captureStream(30).getVideoTracks(),...tape.stream.getAudioTracks()]),parts=[];
   mr=new MediaRecorder(st,type?{mimeType:type,videoBitsPerSecond:5e6}:{});mr.ondataavailable=e=>e.data.size&&parts.push(e.data);
-  mr.onstop=()=>{const b=new Blob(parts,{type:mr.mimeType||type||'video/mp4'});mr=null;st.getVideoTracks().forEach(t=>t.stop());$('rec').classList.remove('on');$('rec').textContent='Gravar';end();URL.revokeObjectURL(url);url=URL.createObjectURL(b);$('tv').src=url;$('take').hidden=false;ac.suspend();$('tv').play().catch(()=>{})};
-  mr.start(1000);recAt=performance.now();$('rec').classList.add('on')}catch(e){mr=null;say('Este navegador não deixou gravar.')}};
+  mr.onstop=()=>{const b=new Blob(parts,{type:mr.mimeType||type||'video/mp4'});mr=null;st.getVideoTracks().forEach(t=>t.stop());$('rec').classList.remove('on');$('sec').textContent='';name('rec','Gravar');end();URL.revokeObjectURL(url);url=URL.createObjectURL(b);$('tv').src=url;$('take').hidden=false;ac.suspend();$('tv').play().catch(()=>{})};
+  mr.start(1000);recAt=performance.now();$('rec').classList.add('on');name('rec','Parar gravação')}catch(e){mr=null;say('Este navegador não deixou gravar.')}};
 $('back').onclick=()=>{$('tv').pause();$('take').hidden=true;ac.resume()};
 $('undo').onclick=()=>lines.pop();$('clear').onclick=()=>{lines=[]};
 $('draw').onpointerdown=e=>{e.preventDefault();sound();if(mode=='touch'){making=!making;label();say('');return}e.target.setPointerCapture(e.pointerId);begin()};
