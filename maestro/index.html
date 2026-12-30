@@ -45,7 +45,7 @@ input{accent-color:#ffd83d;width:130px;height:44px}
 const $=i=>document.getElementById(i),v=$('v'),c=$('c'),g=c.getContext('2d');
 const COL=['#ffd83d','#ff6a4d','#5ff0b0','#ffffff','#ff9ed2'],SCALE=[0,2,4,7,9],MAX=12;
 const demo=[[.12,.12,.88,.16],[.18,.24,.8,.27],[.26,.36,.7,.38]].map((q,k)=>({a:{x:q[0],y:q[1]},b:{x:q[2],y:q[3]},k,amp:0,t:0,mute:0}));
-let mode='home',lines=[],cur=null,finger=null,lost=0,ref=null,facing='environment',stream=null,ac=null,out=null,made=0,old=null,making=true,W=0,H=0,D=1,busy=false,tape=null,mr=null,recAt=0,url='';
+let mode='home',lines=[],cur=null,finger=null,lost=0,ref=null,facing='environment',stream=null,ac=null,out=null,held=0,made=0,old=null,making=true,W=0,H=0,D=1,tape=null,mr=null,recAt=0,url='';
 const say=t=>{$('msg').hidden=!t;if($('msg').textContent!==t)$('msg').textContent=t};
 const size=()=>{D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D};
 addEventListener('resize',size);size();
@@ -137,7 +137,7 @@ function frame(){
   const live=stream&&v.videoWidth&&(mode=='show'||mode=='air'||mode=='hand');if(live)cover(g,W,H);
   if(mode=='show'){g.lineWidth=5;g.strokeStyle='#ffd83d';g.beginPath();g.arc(W/2,H*.45,34,0,7);g.stroke()}
   if(mode=='air'&&live&&ref){track();say(finger?(lines.length?'':'Achei! Segure o botão e mexa o dedo para criar uma corda'):'Perdi o dedo. Mostre de novo ou ajuste a sensibilidade');if(finger&&!lost){if(cur)pull(cur,finger);else if(old)sweep(old,finger);old=finger}else old=null}
-  if(mode=='hand'&&live&&lm){see();say(!hands.length?'Mostre a mão para a câmera':!lines.length?'Junte o polegar e o indicador e puxe para criar uma corda':T0>performance.now()?'Agora passe os dedos por cima. Para esticar, pegue uma ponta com a pinça':'')}
+  if(mode=='hand'&&live&&lm){see();if(performance.now()>held)say(!hands.length?'Mostre a mão para a câmera':!lines.length?'Junte o polegar e o indicador e puxe para criar uma corda':T0>performance.now()?'Agora passe os dedos por cima. Para esticar, pegue uma ponta com a pinça':'')}
   if(mr){const q=(performance.now()-recAt)/1000|0;$('rec').textContent='Parar '+q+'s';if(q>=60&&mr.state=='recording')mr.stop()}
   const T=performance.now();if(mode=='home')demo.forEach((c,i)=>{if((T/1000+i*.35)%3<.03&&T-c.t>500){c.t=T;c.amp=16}});
   for(const c of mode=='home'?demo:lines)string(c,T);
@@ -149,16 +149,33 @@ function go(m){end();for(const k in pens)if(pens[k].g)drop(pens[k].g);pens={};ol
   for(const i of['undo','clear'])$(i).hidden=w;
   say(w?'Encha o círculo com a ponta do dedo. Uma tampinha colorida funciona ainda melhor.':m=='touch'?'Arraste para criar uma corda':'')}
 const stop=()=>{stream&&stream.getTracks().forEach(t=>t.stop());stream=null};
-async function camera(){if(busy)return;busy=true;sound();stop();
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280}},audio:false});v.srcObject=stream;await v.play();
-    const f=stream.getVideoTracks()[0].getSettings().facingMode;if(f)facing=f;else if(!('ontouchstart'in self))facing='user';ref=null;finger=null;go('hand');if(!lm){say('Carregando o reconhecimento da mão. Na primeira vez demora um pouco.');
-      try{await load()}catch(e){console.error(e);go('show');say('Não consegui carregar o reconhecimento da mão. Dá para seguir por cor: encha o círculo com a ponta do dedo.')}}}
-  catch(e){stop();go('touch');say(e.name=='NotFoundError'?'Não achei câmera neste aparelho. Use as cordas na tela.':'A câmera não abriu aqui. Libere a câmera nas permissões do navegador e recarregue. Enquanto isso, dá para criar e tocar cordas na tela.')}
-  busy=false}
-$('cam').onclick=camera;$('touch').onclick=()=>{sound();go('touch')};
+const WHY={NotAllowedError:'A câmera está bloqueada para este site. Libere nas permissões do navegador e tente de novo. Se abriu o link dentro de outro app, abra no Chrome ou Safari.',
+  NotReadableError:'A câmera está ocupada. Feche outras abas ou apps que usam a câmera e tente de novo.',NotFoundError:'Não achei câmera neste aparelho.',
+  Demora:'A câmera não respondeu. Feche outras abas ou apps que usam a câmera, recarregue e tente de novo.',Sem:'Este navegador não dá acesso à câmera. Abra o link no Chrome ou Safari.'};
+/* pede a câmera. Na troca, o celular às vezes ainda está soltando a anterior: espera e tenta de novo */
+const nap=t=>new Promise(r=>setTimeout(r,t));
+async function ask(swap){const m=navigator.mediaDevices;if(!m||!m.getUserMedia)throw{name:'Sem'};
+  const soft={facingMode:facing,width:{ideal:1280}},hard={facingMode:{exact:facing}};let err;
+  for(const[t,c]of swap?[[250,hard],[700,hard],[1200,{facingMode:facing}]]:[[0,soft],[500,{facingMode:facing}],[900,true]]){await nap(t);
+    try{return await m.getUserMedia({video:c,audio:false})}catch(e){err=e;if(e.name=='NotAllowedError')break}}
+  throw err}
+const late=(p,ms)=>Promise.race([p,new Promise((_,n)=>setTimeout(()=>n({name:'Demora'}),ms))]);
+let turn=0,resume=null;
+async function open(next,swap){
+  const me=++turn;stop();say(swap?'Trocando de câmera…':'Abrindo a câmera. Se o navegador perguntar, toque em permitir.');
+  try{const p=ask(swap);p.then(x=>{if(me!=turn)x.getTracks().forEach(t=>t.stop())},()=>{});
+    const got=await late(p,25000);if(me!=turn)return false;stream=got;v.srcObject=null;v.srcObject=got;await late(v.play(),8000);
+    const f=got.getVideoTracks()[0].getSettings().facingMode;if(f)facing=f;else if(!('ontouchstart'in self))facing='user';vt=-1;go(next);return true}
+  catch(e){if(me!=turn)return false;turn++;console.error(e);stop();if(swap)return false;const t=WHY[e.name]||'A câmera não abriu ('+(e.name||'erro')+'). Recarregue e tente de novo.';
+    mode='home';$('home').hidden=false;$('bar').hidden=true;say(t);return false}}
+async function camera(){sound();ref=null;finger=null;if(!await open('hand')||lm)return;
+  say('Carregando o reconhecimento da mão. Na primeira vez demora um pouco.');
+  try{await load()}catch(e){console.error(e);if(mode=='hand'){go('show');say('Não consegui carregar o reconhecimento da mão. Dá para seguir por cor: encha o círculo com a ponta do dedo.')}}}
+$('cam').onclick=camera;$('touch').onclick=()=>{turn++;stop();sound();go('touch')};
 $('ready').onclick=()=>{sound();if(!v.videoWidth)return;learn();track();let n=0;for(const m of mask)n+=m>0;
   if(n/mask.length>.45){ref=null;finger=null;say('Essa cor aparece na tela quase toda. Encha o círculo com o dedo ou use uma tampinha colorida.')}else go('air')};$('again').onclick=()=>go('show');
-$('flip').onclick=()=>{facing=facing=='user'?'environment':'user';camera()};
+$('flip').onclick=async()=>{const was=facing,m=mode;ref=null;finger=null;facing=was=='user'?'environment':'user';const next=m=='air'?'show':m;
+  if(await open(next,true)||stream)return;const t=turn;facing=was;if(await open(next)&&t+1==turn){held=performance.now()+5000;say('Não consegui trocar de câmera neste aparelho. Continuei com a anterior.')}};
 /* gravação: a tela já composta + o som */
 const canRec=!!(self.MediaRecorder&&c.captureStream);$('rec').hidden=!canRec;
 $('rec').onclick=()=>{if(mr){mr.stop();return}sound();
@@ -174,7 +191,7 @@ addEventListener('keydown',e=>{if(e.code=='Space'&&mode=='air'){e.preventDefault
 const pt=e=>({x:e.clientX/W,y:e.clientY/H});
 c.onpointerdown=e=>{if(mode!='touch')return;sound();c.setPointerCapture(e.pointerId);say('');old=pt(e);if(making)cur=take(old)};
 c.onpointermove=e=>{if(mode!='touch'||!old)return;const q=pt(e);if(cur)pull(cur,q);else sweep(old,q);old=q};c.onpointerup=c.onpointercancel=()=>{if(mode=='touch'){end();old=null}};
-document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend();else{ac.resume();if(stream)v.play().catch(()=>{})}});
+document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden){ac.suspend();if(mr)mr.stop();if(stream){resume=mode;stop()}}else{if($('take').hidden)ac.resume();if(resume){const m=resume;resume=null;open(m)}}});
 frame();
 }
 </script></body></html>
