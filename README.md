@@ -69,9 +69,11 @@ https://wallyboy22.github.io/vision-lab/detector/
 
 Com a câmera da frente, mede o rosto: distância até a câmera, giro, inclinação, distância entre as pupilas e as sobrancelhas, tamanho do nariz e da boca, e um palpite da cor dos olhos.
 
+Também mede a mão: comprimento, largura, palmo e cada dedo.
+
 Com a de trás, desenha caixas em volta dos objetos e diz o nome. Conhece 80 tipos, como copo, celular, cadeira e gato.
 
-As medidas são aproximadas. A escala vem da íris, que tem uns 11,7 mm em quase todo adulto. A distância ainda depende da lente de cada celular, então pode errar bastante. A cor dos olhos muda com a luz.
+As medidas são aproximadas. A escala vem da íris, que tem uns 11,7 mm em quase todo adulto. A distância ainda depende da lente de cada celular, então pode errar bastante. A cor dos olhos muda com a luz. Na mão não há uma referência como a íris: o modelo estima o tamanho, então vale mais para comparar um dedo com o outro.
 
 ## Como funciona
 
