@@ -3,11 +3,11 @@
 <title>Mapa</title>
 <meta name="description" content="Navegue pelo MapBiomas com as mãos no ar: pinça arrasta, duas pinças dão zoom.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&display=swap">
 <style>
 html,body{height:100%}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:#0f3d2e;color:#fff;color-scheme:dark;font:500 16px/1.45 Outfit,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:#0f3d2e;color:#fff;color-scheme:dark;font:500 16px/1.45 "Pixelify Sans",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 [hidden]{display:none!important}
 button{font:inherit;color:#fff;background:#0b1c73;border:0;border-radius:12px;min-height:44px;padding:8px 13px;cursor:pointer;touch-action:manipulation}
 button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
@@ -41,7 +41,7 @@ p{margin:0 0 16px;max-width:34em}
 #src{white-space:nowrap;position:fixed;right:0;bottom:0;margin:0;font-size:13px;line-height:1.3;background:#0b1c7399;padding:1px 7px;border-radius:8px 0 0 0}#src a{color:#fff}
 #bar{padding-bottom:26px}
 :root{--nav:32px}
-</style></head><body>
+</style><link rel="stylesheet" href="../retro.css"></head><body>
 <video id="v" playsinline muted></video><canvas id="c"></canvas>
 <section id="home"><h1>Mapa</h1>
 <p>Navegue pelo MapBiomas com as mãos no ar. Uma pinça arrasta, duas pinças dão zoom. Mão aberta e inclinada para o lado troca o ano.</p>
@@ -57,7 +57,7 @@ const $=i=>document.getElementById(i),v=$('v'),c=$('c'),g=c.getContext('2d');
 let mode='home',facing='user',stream=null,mr=null,recAt=0,url='',held=0,W=0,H=0,D=1;
 const name=(i,t)=>{$(i).title=t;$(i).setAttribute('aria-label',t)};
 const say=t=>{$('msg').hidden=!t;if($('msg').textContent!==t)$('msg').textContent=t};
-const size=()=>{D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D};
+const size=()=>{D=mode=='home'?.36:Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D};
 addEventListener('resize',size);size();
 function cover(ctx,w,h){const r=Math.max(w/v.videoWidth,h/v.videoHeight),a=v.videoWidth*r,b=v.videoHeight*r;ctx.save();if(facing=='user'){ctx.translate(w,0);ctx.scale(-1,1)}ctx.drawImage(v,(w-a)/2,(h-b)/2,a,b);ctx.restore()}
 
@@ -145,7 +145,7 @@ function frame(){
   if(mr){const n=(T-recAt)/1000|0;$('sec').textContent=n+' s';if(n>=60&&mr.state=='recording')mr.stop()}
 }
 
-const go=m=>{mode=m;hs=[];pins=[];prev=null;$('info').hidden=$('src').hidden=false;$('flip').hidden=$('see').hidden=m=='touch';$('home').hidden=true;$('bar').hidden=false;say('')};
+const go=m=>{mode=m;size();hs=[];pins=[];prev=null;$('info').hidden=$('src').hidden=false;$('flip').hidden=$('see').hidden=m=='touch';$('home').hidden=true;$('bar').hidden=false;say('')};
 const stop=()=>{stream&&stream.getTracks().forEach(t=>t.stop());stream=null};
 const WHY={NotAllowedError:'A câmera está bloqueada para este site. Libere nas permissões do navegador e tente de novo. Se abriu o link dentro de outro app, abra no Chrome ou Safari.',
   NotReadableError:'A câmera está ocupada. Feche outras abas ou apps que usam a câmera e tente de novo.',NotFoundError:'Não achei câmera neste aparelho.',
@@ -165,7 +165,7 @@ async function open(next,swap){
     const got=await late(p,25000);if(me!=turn)return false;stream=got;v.srcObject=null;v.srcObject=got;await late(v.play(),8000);
     const f=got.getVideoTracks()[0].getSettings().facingMode;if(f)facing=f;else if(!('ontouchstart'in self))facing='user';vt=-1;go(next);return true}
   catch(e){if(me!=turn)return false;turn++;console.error(e);stop();if(swap)return false;const t=WHY[e.name]||'A câmera não abriu ('+(e.name||'erro')+'). Recarregue e tente de novo.';
-    mode='home';$('info').hidden=$('src').hidden=true;$('home').hidden=false;$('bar').hidden=true;say(t);return false}}
+    mode='home';size();$('info').hidden=$('src').hidden=true;$('home').hidden=false;$('bar').hidden=true;say(t);return false}}
 async function camera(){if(!await open('hand')||lm)return;
   say('Carregando o reconhecimento da mão. Na primeira vez demora um pouco.');
   try{await load()}catch(e){console.error(e);held=performance.now()+6000;go('touch');say('Não consegui carregar o reconhecimento da mão. Dá para navegar tocando na tela.')}}

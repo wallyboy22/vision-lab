@@ -3,11 +3,11 @@
 <title>Maestro</title>
 <meta name="description" content="Crie cordas e tambores no ar com um gesto de pinça e toque com a ponta dos dedos.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&display=swap">
 <style>
 html,body{height:100%}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:#1433c9;color:#fff;color-scheme:dark;font:500 16px/1.45 Outfit,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:#1433c9;color:#fff;color-scheme:dark;font:500 16px/1.45 "Pixelify Sans",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 [hidden]{display:none!important}
 button{font:inherit;color:#fff;background:#0b1c73;border:0;border-radius:12px;min-height:44px;padding:8px 13px;cursor:pointer;touch-action:manipulation}
 button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
@@ -37,10 +37,10 @@ label{display:flex;align-items:center;gap:10px;background:#0b1c73;border-radius:
 #take{position:fixed;inset:0;background:#1433c9;padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
 #tv{max-width:100%;max-height:calc(100% - 70px);border-radius:14px;background:#0b1c73}
 input{accent-color:#ffd83d;width:130px;height:44px}
-</style></head><body>
+</style><link rel="stylesheet" href="../retro.css"></head><body>
 <video id="v" playsinline muted></video><canvas id="c"></canvas>
 <section id="home"><h1>Maestro</h1>
-<p>Junte as duas mãos em pinça e afaste: nasce uma corda. Quanto mais curta, mais aguda. Toque passando os dedos. Com uma mão só, segure a pinça meio segundo e puxe, ou faça um círculo para um tambor.</p>
+<p>Com uma mão, junte os dedos em pinça, segure meio segundo e puxe: nasce uma corda. Com as duas mãos em pinça, junte e abra: nasce um tambor, do tamanho que você soltar. Toque passando a ponta dos dedos.</p>
 <div class="row"><button class="main" id="cam">Abrir câmera</button><button id="touch">Usar na tela</button></div></section>
 <div id="msg" role="status" hidden></div>
 <div id="bar" hidden>
@@ -60,7 +60,7 @@ demo[2]={a:{x:.27,y:.42},r:52,k:2,amp:0,t:0,mute:0};demo.push({a:{x:.7,y:.4},r:3
 let mode='home',lines=[],cur=null,finger=null,lost=0,ref=null,facing='user',stream=null,ac=null,out=null,held=0,made=0,old=null,oldT=0,making=true,W=0,H=0,D=1,tape=null,mr=null,recAt=0,url='';
 const name=(i,t)=>{$(i).title=t;$(i).setAttribute('aria-label',t)};
 const say=t=>{$('msg').hidden=!t;if($('msg').textContent!==t)$('msg').textContent=t};
-const size=()=>{D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D};
+const size=()=>{D=mode=='home'?.5:Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D};
 addEventListener('resize',size);size();
 
 /* som */
@@ -134,15 +134,16 @@ function see(){
     const pinch=gap(h[4],h[8])/(gap(h[0],h[9])||1),q={x:(h[4].x+h[8].x)/2,y:(h[4].y+h[8].y)/2};
     /* criar pede pinça parada por HOLD ms; pegar uma ponta que já existe é mais rápido */
     const T=performance.now();
-    n.q0=q;if(!n.pin&&pinch<.28){n.pin=1;diz('dedos juntos '+pinch.toFixed(2).replace('.',','),'pinça','#5cd9ff')}else if(pinch>.45)n.pin=0;
-    if(!n.g){if(!n.pin)n.w=null;else{if(!n.w||gap(n.w.q,q)>32)n.w={t:T,q};
+    n.q0=q;if(!n.pin&&pinch<.28){n.pin=1;n.pt=T;diz('dedos juntos '+pinch.toFixed(2).replace('.',','),'pinça','#5cd9ff')}else if(pinch>.45)n.pin=0;
+    if(!n.pin)n.trava=0;if(!n.g){if(!n.pin||n.trava)n.w=null;else{if(!n.w||gap(n.w.q,q)>32)n.w={t:T,q};
       n.w.p=Math.min(1,(T-n.w.t)/(near(q)?GRAB:HOLD));n.w.at=q;if(n.w.p==1){n.w=null;n.q=q;n.g=take(q,id)}}}
-    if(n.g){n.q={x:n.q.x+(q.x-n.q.x)*.65,y:n.q.y+(q.y-n.q.y)*.65};if(!n.pin){drop(n.g,id);n.g=null}else pull(n.g,n.q);n.tip={}}
+    if(n.g){n.q={x:n.q.x+(q.x-n.q.x)*.65,y:n.q.y+(q.y-n.q.y)*.65};if(!n.pin){drop(n.g,id);n.g=null}else if(n.g.e!='d')pull(n.g,n.q);n.tip={}}
     else for(const j of[8,12,16,20]){if(j==8&&pinch<.6){n.tip[j]=null;continue}if(n.tip[j])sweep(n.tip[j],h[j],dt,id);n.tip[j]=h[j]}});
-  /* duas pinças ao mesmo tempo: a corda nasce na hora, esticada entre as mãos */
-  const P=Object.values(pens).filter(n=>used[n.id]&&n.pin),nova=n=>n.g&&n.g.c.path&&long(n.g.c)<70;
-  if(P.length==2&&P.some(n=>!n.g||nova(n))&&P.every(n=>!n.g&&!near(n.q0)||nova(n))){for(const n of P)if(n.g){lines=lines.filter(c=>c!=n.g.c);n.g=null}
-    const[a,b]=P,c=corda(a.q0,b.q0);delete c.path;a.g={c,e:'a'};b.g={c,e:'b'};for(const n of P){n.q=n.q0;n.w=null;c.by[n.id]=1}diz('duas pinças','puxar corda','#ffffff')}
+  /* duas pinças juntas: nasce um tambor, que cresce quando as mãos se afastam. Num tambor que já existe, muda o tamanho */
+  const P=Object.values(pens).filter(n=>used[n.id]&&n.pin),nova=n=>n.g&&n.g.c.path&&!n.g.c.r&&long(n.g.c)<70,alvo=P.length==2&&P.map(n=>n.g?n.g.e!='d'&&n.g.c:(near(n.q0)||{}).c),velho=alvo&&alvo[0]&&alvo[0]==alvo[1]&&alvo[0].r&&alvo[0];
+  if(P.length==2&&P.every(n=>!n.trava&&ts-n.pt>120)&&(velho||gap(P[0].q0,P[1].q0)<Math.min(W,H)*.45&&P.every(n=>!n.g&&!near(n.q0)||nova(n)))){for(const n of P)if(n.g){if(!velho)lines=lines.filter(c=>c!=n.g.c);n.g=null}
+    const c=velho||corda(P[0].q0,P[1].q0);delete c.path;c.r=c.r||1;c.by=c.by||{};for(const n of P){n.g={c,e:'d'};n.q=n.q0;n.w=null;c.by[n.id]=1}diz('duas pinças juntas',velho?'mudar tambor':'criar tambor',COL[c.k])}
+  const M=Object.values(pens).filter(n=>n.g&&n.g.e=='d');if(M.length==2){const c=M[0].g.c,[a,b]=M.map(n=>n.q);c.a={x:(a.x+b.x)/2,y:(a.y+b.y)/2};c.r=Math.max(8,Math.min(gap(a,b)/2,Math.min(W,H)*.45))}
   for(const k in pens)if(!used[k]){pens[k].tip={};pens[k].w=null;if(++pens[k].miss>8){if(pens[k].g)drop(pens[k].g,k);delete pens[k];diz('mão saiu da tela','soltar','#ff6a4d')}}
 }
 function skeleton(){for(const k in pens){const w=pens[k].w;if(w&&w.p>.15){for(const[l,f]of[[7,'#0b1c73'],[3.5,'#fff']]){g.beginPath();g.arc(w.at.x*W,w.at.y*H,24,-Math.PI/2,-Math.PI/2+w.p*2*Math.PI);g.lineWidth=l;g.strokeStyle=f;g.stroke()}}}
@@ -165,18 +166,18 @@ function round(p){if(p.length<8)return null;const m={x:0,y:0};for(const q of p){
   return Math.abs(turn)>4.6&&rad>20?{m,rad}:null}
 let T0=0;
 /* c.by: quem está segurando. A mão que segura não toca a corda, mas a outra toca. Ao soltar, ela espera um pouco */
-function drop(h,id='tela'){if(!T0)T0=performance.now()+7000;const c=h.c,o=c.path&&round(c.path);c.by[id]=performance.now()+350;delete c.path;
-  if(o){c.a=o.m;c.r=Math.min(o.rad,Math.min(W,H)*.45);c.amp=0}if(c.r?c.r<20:long(c)<60)lines=lines.filter(l=>l!=c);else diz(c.r?'círculo':'soltou, '+Math.round(long(c))+' px',(c.r?KIT[piece(c)][1].toLowerCase():'corda '+(lines.filter(l=>!l.r).indexOf(c)+1)+' é '+nota(pitch(c)).nome),c.r?COL[c.k]:nota(pitch(c)).cor)}
+function drop(h,id='tela'){if(!T0)T0=performance.now()+7000;const c=h.c,o=id=='tela'&&c.path&&round(c.path);if(h.e=='d')for(const k in pens){const n=pens[k];if(n.g&&n.g.c==c){n.g=null;n.trava=1;c.by[k]=performance.now()+350}} /* soltou uma mão, o tambor fica pronto */c.by[id]=performance.now()+350;delete c.path;
+  if(o){c.a=o.m;c.r=Math.min(o.rad,Math.min(W,H)*.45);c.amp=0}if(c.r?c.r<20:long(c)<60)lines=lines.filter(l=>l!=c);else diz(c.r?'soltou o tambor':'soltou, '+Math.round(long(c))+' px',(c.r?KIT[piece(c)][1].toLowerCase():'corda '+(lines.filter(l=>!l.r).indexOf(c)+1)+' é '+nota(pitch(c)).nome),c.r?COL[c.k]:nota(pitch(c)).cor)}
 const tap=q=>{for(const c of lines)if(c.r&&off(c,q)<c.r)beat(c,.7,q.x)};
 function stroke(p,col,w){g.beginPath();p.forEach((q,i)=>g[i?'lineTo':'moveTo'](q.x*W,q.y*H));g.lineCap=g.lineJoin='round';g.strokeStyle='#0b1c73';g.lineWidth=w+5;g.stroke();g.strokeStyle=col;g.lineWidth=w;g.stroke()}
 function drum(c,T){const s=(T-c.t)/1000,A=c.amp*Math.exp(-s*9),R=c.r*(1+.13*A),x=c.a.x*W,y=c.a.y*H;
   g.beginPath();g.arc(x,y,R,0,7);g.globalAlpha=.14+.5*A;g.fillStyle=COL[c.k];g.fill();g.globalAlpha=1;
   luz(COL[c.k],3.5,1+A);
   if(A>.02){g.beginPath();g.arc(x,y,c.r+60*(1-Math.exp(-s*6)),0,7);g.globalAlpha=A;g.lineWidth=4;g.stroke();g.globalAlpha=1}
-  g.font='700 '+Math.max(13,Math.min(20,c.r*.36))+'px Outfit,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=5;g.strokeStyle='#0b1c73';const n=KIT[piece(c)][1];g.strokeText(n,x,y);g.fillStyle='#fff';g.fillText(n,x,y)}
+  g.font='700 '+Math.max(13,Math.min(20,c.r*.36))+'px "Pixelify Sans",system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=5;g.strokeStyle='#0b1c73';const n=KIT[piece(c)][1];g.strokeText(n,x,y);g.fillStyle='#fff';g.fillText(n,x,y)}
 /* enquanto cria: traço curvo mostra o caminho, traço reto mostra a corda */
 function trail(p){let L=0;for(let i=1;i<p.length;i++)L+=gap(p[i-1],p[i]);return L>1.35*gap(p[0],p[p.length-1])&&L>50}
-const show=(c,T)=>{if(c.r)drum(c,T);else if(c.path&&trail(c.path))stroke(c.path,'#fff',3);else string(c,T)};
+const show=(c,T)=>{if(c.r)drum(c,T);else if(c.path&&c.by&&c.by.tela==1&&trail(c.path))stroke(c.path,'#fff',3);else string(c,T)};
 /* a ponta do dedo foi de p até q: toca toda corda que ela atravessou */
 function sweep(p,q,dt=.033,id='tela'){const v=gap(p,q),M=Math.max(W,H),vel=v/dt,T=performance.now();if(v<1||v>M*.4||vel<M*.14)return;const f=Math.min(1,vel/(M*2.3));
   const side=(a,b,c)=>(b.x-a.x)*W*(c.y-a.y)*H-(b.y-a.y)*H*(c.x-a.x)*W;
@@ -194,7 +195,7 @@ function string(c,T){const L=long(c)||1,nx=-(c.b.y-c.a.y)*H/L,ny=(c.b.x-c.a.x)*W
   if(E>.6)for(const[f,k]of[[1.1,1.5],[2.4,1.25],[3.9,1.7]]){onda(f,k);g.globalAlpha=Math.min(.6,E*.05);g.lineWidth=1;g.strokeStyle='#fff';g.stroke();g.globalAlpha=1}
   onda(0,1);luz(n.cor,3.2,1+Math.min(1.4,E*.12));
   g.beginPath();for(const[x,y]of[[ax,ay],[ax+dx,ay+dy]]){g.moveTo(x-nx*7,y-ny*7);g.lineTo(x+nx*7,y+ny*7)}g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke();
-  const preso=c.by&&Object.values(c.by).includes(1),A=preso?1:c.t?Math.max(0,1-Math.max(0,s-.7)*2):0;if(A>0&&L>24){const y=ay+dy/2-18-Math.min(20,E);g.globalAlpha=A;g.font='700 17px Outfit,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=4;g.strokeStyle='#0009';g.strokeText(n.nome,ax+dx/2,y);g.fillStyle='#fff';g.fillText(n.nome,ax+dx/2,y);g.globalAlpha=1}}
+  const preso=c.by&&Object.values(c.by).includes(1),A=preso?1:c.t?Math.max(0,1-Math.max(0,s-.7)*2):0;if(A>0&&L>24){const y=ay+dy/2-18-Math.min(20,E);g.globalAlpha=A;g.font='700 17px "Pixelify Sans",system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=4;g.strokeStyle='#0009';g.strokeText(n.nome,ax+dx/2,y);g.fillStyle='#fff';g.fillText(n.nome,ax+dx/2,y);g.globalAlpha=1}}
 /* faíscas */
 let po=[],antes=0;
 function faisca(x,y,n,cor,r=0){for(let i=0;i<n;i++){const a=Math.random()*7,v=40+Math.random()*190;po.push({x:x+Math.cos(a)*r,y:y+Math.sin(a)*r,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.8-50,t:0,d:.45+Math.random()*.9,cor:Math.random()<.6?'#fff':cor})}if(po.length>320)po.splice(0,po.length-320)}
@@ -211,14 +212,14 @@ function frame(){
   const live=stream&&v.videoWidth&&(mode=='show'||mode=='air'||mode=='hand');if(live)cover(g,W,H);
   if(mode=='show'){g.lineWidth=5;g.strokeStyle='#ffd83d';g.beginPath();g.arc(W/2,H*.45,34,0,7);g.stroke()}
   if(mode=='air'&&live&&ref){track();say(finger?(lines.length?'':'Achei! Segure o botão e puxe para uma corda ou faça um círculo'):'Perdi o dedo. Mostre de novo ou ajuste a sensibilidade');if(finger&&!lost){if(cur)pull(cur,finger);else if(old)sweep(old,finger,.033);old=finger}else old=null}
-  if(mode=='hand'&&live&&lm){see();if(performance.now()>held)say(!hands.length?'Mostre a mão para a câmera':!lines.length?'Junte as duas mãos em pinça e afaste. Com uma mão só: segure a pinça meio segundo e puxe':T0>performance.now()?'Segure uma ponta com uma mão e toque com a outra: a nota muda com o tamanho':'')}
+  if(mode=='hand'&&live&&lm){see();if(performance.now()>held)say(!hands.length?'Mostre a mão para a câmera':!lines.length?'Uma mão em pinça puxa uma corda. As duas em pinça, juntas e abrindo, fazem um tambor':T0>performance.now()?'Segure uma ponta com uma mão e toque com a outra: a nota muda com o tamanho':'')}
   if(mr){const q=(performance.now()-recAt)/1000|0;$('sec').textContent=q+' s';if(q>=60&&mr.state=='recording')mr.stop()}
   const T=performance.now();if(mode=='home')demo.forEach((c,i)=>{if((T/1000+i*.35)%3<.03&&T-c.t>500){c.t=T;c.amp=c.r?1:16;if(!c.r){c.u=.3+.4*Math.random();faisca((c.a.x+(c.b.x-c.a.x)*c.u)*W,(c.a.y+(c.b.y-c.a.y)*c.u)*H,14,nota(pitch(c)).cor)}}});
   for(const c of mode=='home'?demo:lines)show(c,T);
   faiscas(T);if(mode=='hand'){skeleton();if(painel&&live&&lm)mostra()}
   if(mode=='air'&&finger){dot(finger.x,finger.y,14,'#0b1c73');dot(finger.x,finger.y,10,cur?'#ff6a4d':'#ffd83d')}
 }
-function go(m){end();for(const k in pens)if(pens[k].g)drop(pens[k].g,k);pens={};old=null;hands=[];mode=m;$('home').hidden=true;$('bar').hidden=false;const a=m=='air',w=m=='show';
+function go(m){end();for(const k in pens)if(pens[k].g)drop(pens[k].g,k);pens={};old=null;hands=[];mode=m;size();$('home').hidden=true;$('bar').hidden=false;const a=m=='air',w=m=='show';
   $('sens').hidden=!a;$('draw').hidden=!(a||m=='touch');label();$('ready').hidden=!w;$('again').hidden=!(a||m=='hand');name('again',a?'Escolher outro dedo':'Seguir por cor');$('flip').hidden=!(a||w||m=='hand');$('info').hidden=m!='hand';
   for(const i of['undo','clear'])$(i).hidden=w;
   say(w?'Encha o círculo com a ponta do dedo. Uma tampinha colorida funciona ainda melhor.':m=='touch'?'Arraste para criar uma corda ou faça um círculo para um tambor':'')}
@@ -241,7 +242,7 @@ async function open(next,swap){
     const got=await late(p,25000);if(me!=turn)return false;stream=got;v.srcObject=null;v.srcObject=got;await late(v.play(),8000);
     const f=got.getVideoTracks()[0].getSettings().facingMode;if(f)facing=f;else if(!('ontouchstart'in self))facing='user';vt=-1;go(next);return true}
   catch(e){if(me!=turn)return false;turn++;console.error(e);stop();if(swap)return false;const t=WHY[e.name]||'A câmera não abriu ('+(e.name||'erro')+'). Recarregue e tente de novo.';
-    mode='home';$('home').hidden=false;$('bar').hidden=true;say(t);return false}}
+    mode='home';size();$('home').hidden=false;$('bar').hidden=true;say(t);return false}}
 async function camera(){sound();ref=null;finger=null;if(!await open('hand')||lm)return;
   say('Carregando o reconhecimento da mão. Na primeira vez demora um pouco.');
   try{await load()}catch(e){console.error(e);if(mode=='hand'){go('show');say('Não consegui carregar o reconhecimento da mão. Dá para seguir por cor: encha o círculo com a ponta do dedo.')}}}

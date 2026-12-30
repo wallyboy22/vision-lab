@@ -4,10 +4,10 @@
    7 músculos profundos, 8 nervos ópticos). trilhas.bin guarda os trajetos dos insetos, por fora e por dentro das cavidades.
    Cobra e turbina: fórmulas (ray marching de campos de distância).
    Unidade = meia largura do rosto. x: lado, y: cima, z: para a frente. Olhos em y=0.3. */
-const TEMAS=['Normal','Centopeias','Insetos','Cobra','Vazio','Máquina'],OLHO_QUEIXO=1.37;
+const TEMAS=['Normal','Centopeias','Insetos','Cobra','Vazio','Máquina'];
 const COMUM=`#version 300 es
 precision highp float;precision highp int;
-uniform vec2 uC,uFit,uAxis;uniform float uS,uPx,uT,uDepth,uCut,uSide;uniform mat3 uR;
+uniform vec2 uC,uFit,uAxis;uniform float uS,uPx,uP,uT,uDepth,uCut,uSide;uniform mat3 uR;
 const vec3 BC=vec3(0,.95,-.34),BR=vec3(.9,.82,1.17);
 vec3 gira(vec3 p,float a,bool pos){float c=cos(a),s=sin(a);vec2 e=pos?vec2(.1,-.12):vec2(0),q=p.yz-e;return vec3(p.x,vec2(q.x*c-q.y*s,q.x*s+q.y*c)+e);}
 /* quanto cada ponto mole acompanha a mandíbula quando a boca abre */
@@ -18,7 +18,7 @@ vec3 mundo(vec3 p){return uR*vec3(p.x,p.y*uFit.x+uFit.y,p.z);}
 const MV=COMUM+`in vec3 aP;in vec2 aN;in vec2 aM;in float aF;uniform float uJaw,uInfla;uniform int uMole;uniform vec2 uRes;out vec3 vP,vN,vW;out float vA,vF;flat out int vM;
 void main(){vec3 p=aP/12000.;vec2 e=aN/127.;vec3 n=vec3(e,1.-abs(e.x)-abs(e.y));if(n.z<0.)n.xy=(1.-abs(n.yx))*vec2(n.x<0.?-1.:1.,n.y<0.?-1.:1.);n=normalize(n);
   vF=aF/12000.;vP=p;float a=uJaw*(uMole==1?boca(p):1.);if(a>0.){p=gira(p,a,true);n=gira(n,a,false);}
-  p+=n*uInfla;if(uMole==0)vP=p;vN=uR*n;vW=mundo(p);vA=aM.x/255.;vM=int(aM.y+.5);gl_Position=vec4((uC+vW.xy*uS)*uPx/uRes*2.-1.,-vW.z*.25,1);}`;
+  p+=n*uInfla;if(uMole==0)vP=p;vN=uR*n;vW=mundo(p);vA=aM.x/255.;vM=int(aM.y+.5);float w=1.-uP*vW.z;gl_Position=vec4(((uC+vW.xy*uS/w)*uPx/uRes*2.-1.)*w,-vW.z*.25*w,w);}`;
 const LUZ=`float h1(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x),mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x),mix(h1(i+vec3(0,1,1)),h1(i+vec3(1,1,1)),f.x),f.y),f.z);}
 vec3 luz(vec3 a,vec3 n,float ao,float br,float ex){a*=a;vec3 L=normalize(vec3(-.5,.7,.75)),F=normalize(vec3(.8,.1,.5)),H=normalize(L+vec3(0,0,1));
@@ -65,7 +65,7 @@ const BV=COMUM+`in vec3 aP,aN;in vec2 aK;in vec3 iP,iT,iN;in vec2 iE;uniform flo
 void main(){vec3 T=normalize(iT),N=normalize(iN-T*dot(iN,T)),B=cross(T,N),p=aP,n=aN;
   if(aK.y!=0.){float a=.5*sin(iE.x+aK.y*2.3+(p.z>0.?3.14:0.)),k=smoothstep(.0,.12,abs(p.z));p.x+=sin(a)*abs(p.z)*.55*k;p.y+=max(0.,cos(iE.x+aK.y*2.3+(p.z>0.?3.14:0.)))*.03*k;}
   vec3 q=iP+(T*p.x+N*p.y+B*p.z)*iE.y;n=T*n.x+N*n.y+B*n.z;float a=uJaw*boca(iP);q=gira(q,a,true);n=gira(n,a,false);
-  vQ=aP;vK=int(aK.x+.5);vN=uR*n;vW=mundo(q);gl_Position=vec4((uC+vW.xy*uS)*uPx/uRes*2.-1.,-vW.z*.25,1);}`.replace('uniform float uJaw;','uniform float uJaw;uniform vec2 uRes;');
+  vQ=aP;vK=int(aK.x+.5);vN=uR*n;vW=mundo(q);float w=1.-uP*vW.z;gl_Position=vec4(((uC+vW.xy*uS/w)*uPx/uRes*2.-1.)*w,-vW.z*.25*w,w);}`.replace('uniform float uJaw;','uniform float uJaw;uniform vec2 uRes;');
 const BF=COMUM+FORA+`in vec3 vN,vW,vQ;flat in int vK;out vec4 o;`+LUZ+`void main(){if(fora())discard;vec3 n=normalize(vN);if(n.z<0.)n=-n;
   vec3 a=vK==0?mix(vec3(.62,.2,.07),vec3(.42,.1,.04),smoothstep(-.02,.03,vQ.y)):vK==1?vec3(.93,.52,.12):vK==2?mix(vec3(.02,.16,.1),vec3(.1,.45,.25),pow(1.-n.z,1.5))*(1.-.8*smoothstep(.008,.0,abs(vQ.z))):vK==3?vec3(.3,.12,.07):vec3(.05,.045,.05);
   o=vec4(sqrt(luz(a,n,.95,vK==1?.4:1.1,vK==1?20.:60.)),1);}`;
@@ -156,7 +156,7 @@ vec3 colI(vec3 p,vec3 n,vec3 rd,float m){
   if(m<14.5)return metal(n,rd,vec3(.85,.62,.3));
   return vec3(.7,.8,.85);}
 void main(){if(fora())discard;
-  vec2 P=(gl_FragCoord.xy/uPx-uC)/uS;vec3 ro=vec3(P,3.)*uR,rd=vec3(0,0,-1)*uR;L1=normalize(vec3(-.45,.75,.75))*uR;
+  vec2 P=(gl_FragCoord.xy/uPx-uC)/uS;vec3 ro=vec3(0,0,1./uP)*uR,rd=normalize(vec3(P,-1./uP))*uR;L1=normalize(vec3(-.45,.75,.75))*uR;
   ro.y=(ro.y-uFit.y)/uFit.x;rd.y/=uFit.x;rd=normalize(rd);
   vec3 c0=BC;float B=dot(ro-c0,rd),C=dot(ro-c0,ro-c0)-2.6,D=B*B-C;if(D<0.)discard;D=sqrt(D);float t=-B-D,t1=-B+D;vec2 h=vec2(9);bool ok=false;
   for(int i=0;i<84;i++){h=cena(ro+rd*t);if(h.x<.004){ok=true;break;}t+=h.x*.9;if(t>t1)break;}
@@ -165,9 +165,6 @@ void main(){if(fora())discard;
   q=antigo(p);
 #endif
   gl_FragDepth=clamp(.5-mundo(p).z*.125,0.,1.);o=vec4(colI(q,n,rd,h.y),1);}`;
-
-function lerCabeca(b){const dv=new DataView(b),out=[];let p=0;while(p<b.byteLength){const nv=dv.getUint32(p,true),ni=dv.getUint32(p+4,true);p+=8;const vb=new Uint8Array(b,p,nv*12);p+=nv*12;const dl=dv.getUint32(p,true);p+=4;
-  const u=new Uint8Array(b,p,dl),ix=new Uint32Array(ni);let k=0,pv=0;for(let i=0;i<ni;i++){let s=0,x=0,c;do{c=u[k++];x|=(c&127)<<s;s+=7}while(c&128);pv+=(x>>>1)^-(x&1);ix[i]=pv}p+=dl;while(p%4)p++;out.push({nv,ni,vb,ix})}return out}
 
 const suave=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 /* nomes: rótulo, ponto na superfície e direção para fora (0 = estrutura interna) */
@@ -180,7 +177,7 @@ function criarCabeca(canvas,url='cabeca.bin',url2='trilhas.bin'){
   const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);return x};
   function programa(v,f,at,us){const p=gl.createProgram(),F=sh(gl.FRAGMENT_SHADER,f),V=sh(gl.VERTEX_SHADER,v);gl.attachShader(p,V);gl.attachShader(p,F);at.forEach((n,i)=>gl.bindAttribLocation(p,i,n));gl.linkProgram(p);
     if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error('shader: '+(gl.getShaderInfoLog(V)||gl.getShaderInfoLog(F)||gl.getProgramInfoLog(p)));const u={};for(const n of us)u[n]=gl.getUniformLocation(p,n);return{p,u}}
-  const BASE=['uC','uFit','uAxis','uS','uPx','uT','uDepth','uCut','uSide','uR'];let malha=null,tela=null,camadas=null,par=null,olho=null,bichos=null,trilhas=null,apaga=null;const sdf={};
+  const BASE=['uP','uC','uFit','uAxis','uS','uPx','uT','uDepth','uCut','uSide','uR'];let malha=null,tela=null,camadas=null,par=null,olho=null,bichos=null,trilhas=null,apaga=null;const sdf={};
   const prog=k=>{if(!malha)malha=programa(MV,MF,['aP','aN','aM','aF'],[...BASE,'uMole','uOp','uGaze','uOlho','uJaw','uInfla','uRes','uModo','uTema','uFlat','uPar']);if(!apaga)apaga=programa(SV,'#version 300 es\nprecision mediump float;out vec4 o;void main(){o=vec4(0);}',['a'],[]);
     if(k>2&&!sdf[k])sdf[k]=programa(SV,SF.replace('#define TEMA 0','#define TEMA '+k),['a'],BASE);if((k==1||k==2)&&!bichos)bichos=montarBichos()};
   function montarBichos(){const m=malhaBicho(),q=programa(BV,BF,['aP','aN','aK','iP','iT','iN','iE'],[...BASE,'uJaw','uRes']),a=gl.createVertexArray(),ib=gl.createBuffer();gl.bindVertexArray(a);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,m.v,gl.STATIC_DRAW);
@@ -210,10 +207,10 @@ function criarCabeca(canvas,url='cabeca.bin',url2='trilhas.bin'){
   return{prog,canvas,pronta,get ok(){return!!camadas},
     limpar(w,h,px){const W=Math.round(w*px),H=Math.round(h*px);if(canvas.width!=W||canvas.height!=H){canvas.width=W;canvas.height=H}gl.disable(gl.SCISSOR_TEST);gl.depthMask(true);gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)},
     /* c: centro em px (y para cima), s: meia largura do rosto, R: eixos da cabeça em colunas */
-    desenhar({c,s,R,fit,jaw,olhar=[0,0]},{tema,fundo:D,lado,espelho,px,t}){if(!camadas)return;prog(tema);
+    desenhar({c,s,R,fit,jaw,p:persp=0,olhar=[0,0]},{tema,fundo:D,lado,espelho,px,t}){if(!camadas)return;prog(tema);
       const F=fases(D),fundo=F.osso,inseto=tema==1||tema==2,m=espelho?-1:1,corte=suave(.7,1,fundo);if(!F.tudo&&!inseto)return;
-      const comum=u=>{gl.uniform2f(u.uC,c[0],c[1]);gl.uniform1f(u.uS,s);gl.uniform1f(u.uPx,px);gl.uniform2f(u.uFit,fit[0],fit[1]);gl.uniform1f(u.uT,t);gl.uniform1f(u.uDepth,fundo);gl.uniform1f(u.uCut,corte);gl.uniformMatrix3fv(u.uR,false,R);gl.uniform2f(u.uAxis,m*(R[0]||1e-3),m*R[1]);gl.uniform1f(u.uSide,lado)};
-      gl.enable(gl.SCISSOR_TEST);const r=2.6*s*px*Math.max(1,fit[0]);gl.scissor(Math.floor(c[0]*px-r),Math.floor(c[1]*px-r),Math.ceil(2*r),Math.ceil(2*r));
+      const comum=u=>{gl.uniform2f(u.uC,c[0],c[1]);gl.uniform1f(u.uS,s);gl.uniform1f(u.uP,Math.max(.01,persp));gl.uniform1f(u.uPx,px);gl.uniform2f(u.uFit,fit[0],fit[1]);gl.uniform1f(u.uT,t);gl.uniform1f(u.uDepth,fundo);gl.uniform1f(u.uCut,corte);gl.uniformMatrix3fv(u.uR,false,R);gl.uniform2f(u.uAxis,m*(R[0]||1e-3),m*R[1]);gl.uniform1f(u.uSide,lado)};
+      gl.enable(gl.SCISSOR_TEST);const r=2.6*s*px*Math.max(1,fit[0])/(1-persp);gl.scissor(Math.floor(c[0]*px-r),Math.floor(c[1]*px-r),Math.ceil(2*r),Math.ceil(2*r));
       gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.clear(gl.DEPTH_BUFFER_BIT);
       const {p,u}=malha,usar=()=>{gl.useProgram(p);comum(u);gl.uniform2f(u.uRes,canvas.width,canvas.height);gl.uniform1i(u.uTema,tema);gl.uniform3fv(u.uPar,par);gl.uniform3fv(u.uOlho,olho);gl.uniform2f(u.uGaze,olhar[0],olhar[1]);gl.uniform1f(u.uInfla,0);gl.uniform1f(u.uOp,1)};
       const pinta=(i,modo)=>{gl.uniform1i(u.uModo,modo);gl.uniform1i(u.uMole,i==6||i==7?1:0);gl.uniform1f(u.uJaw,i==1||i==6||i==7?jaw:0);gl.bindVertexArray(camadas[i].a);gl.drawElements(gl.TRIANGLES,camadas[i].n,gl.UNSIGNED_INT,0)};

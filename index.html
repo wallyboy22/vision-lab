@@ -2,46 +2,42 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><title>Vision Lab</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Experimentos de visão computacional que rodam no navegador.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&display=swap"><link rel="stylesheet" href="retro.css">
 <style>
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:#1433c9;color:#fff;color-scheme:dark;font:500 17px/1.5 Outfit,system-ui,sans-serif;padding:clamp(28px,7vw,72px) max(5vw,18px)}
-main{max-width:720px;margin:auto}
-h1{font-size:clamp(38px,11vw,52px);line-height:1.05;margin:0 0 10px}
-p{margin:0}
-a{display:block;margin-top:28px;background:#ffd83d;color:#0b1c73;border-radius:16px;padding:20px;text-decoration:none}
-a:focus-visible{outline:3px solid #fff;outline-offset:3px}
-svg{display:block;width:100%;height:auto;margin-bottom:12px}
-h2{font-size:28px;line-height:1.1;margin:0 0 6px}
-small{display:block;font-size:14px;margin-top:10px;opacity:.8}
-.about{margin-top:44px}.about h2{font-size:32px;margin-bottom:10px}.about p{margin-bottom:14px}
-.about a{display:inline;margin:0;padding:0;background:none;color:#ffd83d;text-decoration:underline}
-dl{margin:0;display:grid;gap:14px}dt{font-weight:700;color:#ffd83d}dd{margin:0}
-main{padding-bottom:64px}.nav{background:#0b1c73!important;border:2px solid #fff!important}
+body{margin:0;min-height:100vh;color:#000;line-height:1.5;padding:18px 12px 84px;background:#008080 repeating-conic-gradient(#0000 0 25%,#0001 0 50%) 0 0/4px 4px}
+main{max-width:640px;margin:auto;display:grid;gap:16px}
+.janela{padding:4px 4px 14px;min-width:0}.janela>*{margin-left:12px;margin-right:12px}.janela>h2{margin-left:0;margin-right:0}.janela>h1{font:700 clamp(38px,12vw,58px)/1 var(--pixel);margin:16px 12px 8px;color:#000080}
+.janela p{margin-top:0;margin-bottom:12px}
+.itens{background:#fff;box-shadow:var(--baixo);padding:6px 4px;list-style:none;margin:0 8px}
+.itens a{display:grid;grid-template-columns:56px 1fr;gap:14px;align-items:center;padding:12px 10px;color:#000;text-decoration:none}
+.itens li+li{border-top:1px dotted #808080}.itens a:active{background:#000080;color:#fff}
+.itens svg{width:56px;height:auto;display:block}
+.itens b{font:700 21px/1.1 var(--pixel);color:#00e;text-decoration:underline;display:block;margin-bottom:3px}
+small{display:block;font-size:12px;color:#444;margin-top:4px}.itens a:active :is(b,small){color:#fff}
+.janela p a{color:#00e}dl{display:grid;gap:12px;margin-top:0;margin-bottom:0}dt{font:700 17px/1.2 var(--pixel);color:#000080}dd{margin:2px 0 0}
 </style></head><body><main>
-<h1>Vision Lab</h1><p>Meus experimentos de visão computacional. A câmera do celular vê a mão, o rosto ou os objetos, e a página reage na hora. Escolha um ou passe de um para o outro pelas setas.</p>
-<a href="maestro/"><svg viewBox="0 0 320 90" aria-hidden="true"><path d="M12 60C50 0 85 0 125 45S205 95 240 45S290 15 308 30" fill="none" stroke="#1433c9" stroke-width="9" stroke-linecap="round"/><circle cx="125" cy="45" r="12" fill="#ff6a4d" stroke="#0b1c73" stroke-width="4"/></svg>
-<h2>Maestro</h2><p>Crie cordas e tambores no ar com a mão e toque com a ponta dos dedos.</p><small>MediaPipe e Web Audio</small></a>
-<a href="moldura/"><svg viewBox="0 0 320 90" aria-hidden="true"><circle cx="160" cy="45" r="36" fill="#ff6a4d"/><clipPath id="k"><path d="M70 70 92 14 262 8 236 80z"/></clipPath><g clip-path="url(#k)"><path d="M0 0h320v90H0z" fill="#0b1c73"/><circle cx="160" cy="45" r="36" fill="#5ff0b0"/></g><path d="M70 70 92 14 262 8 236 80z" fill="none" stroke="#1433c9" stroke-width="5" stroke-linejoin="round"/></svg>
-<h2>Moldura</h2><p>Faça uma moldura com as duas mãos e veja o que está dentro com outro filtro.</p><small>MediaPipe e Canvas</small></a>
-<a href="scanner/"><svg viewBox="0 0 320 110" aria-hidden="true"><path d="M160 8c-34 0-54 20-54 46 0 14 7 22 14 27v12h12v9h56v-9h12V81c7-5 14-13 14-27 0-26-20-46-54-46z" fill="#fff" stroke="#0b1c73" stroke-width="5"/><path d="M160 14c-28 0-46 15-47 34h94c-1-19-19-34-47-34z" fill="#ff6a4d"/><path d="M160 14v34M128 26q12 4 6 20M144 18q-6 14 6 28M192 26q-12 4-6 20M176 18q6 14-6 28" fill="none" stroke="#0b1c73" stroke-width="3" stroke-linecap="round"/><circle cx="141" cy="66" r="11" fill="#0b1c73"/><circle cx="179" cy="66" r="11" fill="#0b1c73"/><path d="M160 76l-5 10h10zM146 92v10M160 92v10M174 92v10" fill="#0b1c73" stroke="#0b1c73" stroke-width="3"/></svg>
-<h2>Scanner</h2><p>Um raio-x de brincadeira: músculos, crânio, cérebro ou uma cobra dentro da sua cabeça.</p><small>MediaPipe, WebGL e BodyParts3D</small></a>
-<a href="mapa/"><svg viewBox="0 0 320 100" aria-hidden="true"><path d="M70 22 130 8l60 14 60-14v70l-60 14-60-14-60 14z" fill="#5ff0b0" stroke="#0b1c73" stroke-width="5" stroke-linejoin="round"/><path d="M72 60c30-24 44 8 70-8s40-30 60-12 30 4 46-6v42l-58 13-60-14-58 13z" fill="#ff6a4d"/><path d="M130 8v70M190 22v70" stroke="#0b1c73" stroke-width="4"/><circle cx="110" cy="40" r="9" fill="#fff" stroke="#0b1c73" stroke-width="4"/><circle cx="214" cy="40" r="9" fill="#fff" stroke="#0b1c73" stroke-width="4"/><path d="M122 40h80" stroke="#0b1c73" stroke-width="4" stroke-dasharray="7 7"/></svg>
-<h2>Mapa</h2><p>Navegue pelo MapBiomas com as mãos no ar e veja o uso da terra mudar de ano em ano.</p><small>MediaPipe, geotiff.js e dados do MapBiomas</small></a>
-<a href="detector/"><svg viewBox="0 0 320 100" aria-hidden="true"><path d="M126 30h48v44a14 14 0 0 1-14 14h-20a14 14 0 0 1-14-14z" fill="#ff6a4d" stroke="#0b1c73" stroke-width="5"/><path d="M174 42h12a12 12 0 0 1 0 26h-12" fill="none" stroke="#0b1c73" stroke-width="6"/><path d="M100 24V8h18M206 8h18v16M224 78v16h-18M118 94h-18V78" fill="none" stroke="#1433c9" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-<h2>Detector</h2><p>Mede o seu rosto e a sua mão, e dá nome aos objetos da sala.</p><small>MediaPipe, com quatro modelos</small></a>
-<section class="about"><h2>Como funciona</h2>
+<section class="janela"><h2>vision-lab.html</h2><h1>Vision Lab</h1>
+<p>Meus experimentos de visão computacional. A câmera do celular vê a mão, o rosto ou os objetos, e a página reage na hora. Escolha um ou passe de um para o outro pelas setas.</p>
+<ul class="itens">
+<li><a href="maestro/"><svg viewBox="0 0 14 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000" d="M6 0h8v1h-8zM6 1h1v1h-1zM13 1h1v1h-1zM6 2h8v1h-8zM6 3h1v1h-1zM13 3h1v1h-1zM6 4h1v1h-1zM13 4h1v1h-1zM6 5h1v1h-1zM13 5h1v1h-1zM6 6h1v1h-1zM13 6h1v1h-1zM2 7h5v1h-5zM9 7h5v1h-5zM1 8h1v1h-1zM6 8h1v1h-1zM8 8h1v1h-1zM13 8h1v1h-1zM1 9h1v1h-1zM6 9h1v1h-1zM8 9h1v1h-1zM13 9h1v1h-1zM2 10h4v1h-4zM9 10h4v1h-4z"/><path fill="#ffd800" d="M7 1h6v1h-6zM2 8h4v1h-4zM9 8h4v1h-4zM2 9h4v1h-4zM9 9h4v1h-4z"/></svg><span><b>Maestro</b>Puxe cordas e tambores no ar e toque com a ponta dos dedos.<small>MediaPipe e Web Audio</small></span></a></li>
+<li><a href="moldura/"><svg viewBox="0 0 14 13" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000" d="M0 0h14v1h-14zM0 1h1v1h-1zM13 1h1v1h-1zM0 2h1v1h-1zM2 2h10v1h-10zM13 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM11 4h1v1h-1zM13 4h1v1h-1zM0 5h1v1h-1zM2 5h1v1h-1zM11 5h1v1h-1zM13 5h1v1h-1zM0 6h1v1h-1zM2 6h1v1h-1zM11 6h1v1h-1zM13 6h1v1h-1zM0 7h1v1h-1zM2 7h1v1h-1zM11 7h1v1h-1zM13 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM11 8h1v1h-1zM13 8h1v1h-1zM0 9h1v1h-1zM2 9h1v1h-1zM11 9h1v1h-1zM13 9h1v1h-1zM0 10h1v1h-1zM2 10h10v1h-10zM13 10h1v1h-1zM0 11h1v1h-1zM13 11h1v1h-1zM0 12h14v1h-14z"/><path fill="#ffd800" d="M1 1h12v1h-12zM1 2h1v1h-1zM12 2h1v1h-1zM1 3h1v1h-1zM12 3h1v1h-1zM1 4h1v1h-1zM12 4h1v1h-1zM1 5h1v1h-1zM12 5h1v1h-1zM1 6h1v1h-1zM12 6h1v1h-1zM1 7h1v1h-1zM12 7h1v1h-1zM1 8h1v1h-1zM12 8h1v1h-1zM1 9h1v1h-1zM12 9h1v1h-1zM1 10h1v1h-1zM12 10h1v1h-1zM1 11h12v1h-12z"/><path fill="#1084d0" d="M3 3h8v1h-8zM3 4h3v1h-3zM8 4h3v1h-3zM3 5h2v1h-2zM9 5h2v1h-2zM3 6h8v1h-8zM3 7h3v1h-3zM7 7h4v1h-4zM3 8h2v1h-2zM8 8h2v1h-2z"/><path fill="#fff" d="M6 4h2v1h-2zM5 5h4v1h-4z"/><path fill="#1a9a2a" d="M6 7h1v1h-1zM5 8h3v1h-3zM10 8h1v1h-1zM3 9h8v1h-8z"/></svg><span><b>Moldura</b>Uma janela entre os dedos: raio-x, negativo ou calor só do lado de dentro.<small>MediaPipe, WebGL e Canvas</small></span></a></li>
+<li><a href="scanner/"><svg viewBox="0 0 14 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000" d="M3 0h8v1h-8zM2 1h1v1h-1zM11 1h1v1h-1zM1 2h1v1h-1zM12 2h1v1h-1zM1 3h1v1h-1zM12 3h1v1h-1zM1 4h1v1h-1zM3 4h3v1h-3zM8 4h3v1h-3zM12 4h1v1h-1zM1 5h1v1h-1zM3 5h3v1h-3zM8 5h3v1h-3zM12 5h1v1h-1zM1 6h1v1h-1zM4 6h2v1h-2zM8 6h2v1h-2zM12 6h1v1h-1zM1 7h1v1h-1zM6 7h2v1h-2zM12 7h1v1h-1zM2 8h2v1h-2zM10 8h2v1h-2zM3 9h1v1h-1zM5 9h1v1h-1zM7 9h1v1h-1zM10 9h1v1h-1zM3 10h1v1h-1zM5 10h1v1h-1zM7 10h1v1h-1zM10 10h1v1h-1zM3 11h8v1h-8z"/><path fill="#fff" d="M3 1h8v1h-8zM2 2h10v1h-10zM2 3h10v1h-10zM2 4h1v1h-1zM6 4h2v1h-2zM11 4h1v1h-1zM2 5h1v1h-1zM6 5h2v1h-2zM11 5h1v1h-1zM2 6h2v1h-2zM6 6h2v1h-2zM10 6h2v1h-2zM2 7h4v1h-4zM8 7h4v1h-4zM4 8h6v1h-6zM4 9h1v1h-1zM6 9h1v1h-1zM8 9h2v1h-2zM4 10h1v1h-1zM6 10h1v1h-1zM8 10h2v1h-2z"/></svg><span><b>Scanner</b>Um raio-x de brincadeira. O crânio encaixa no rosto e abre a boca com você.<small>MediaPipe, WebGL e BodyParts3D</small></span></a></li>
+<li><a href="mapa/"><svg viewBox="0 0 14 13" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000" d="M4 0h6v1h-6zM2 1h2v1h-2zM10 1h2v1h-2zM1 2h1v1h-1zM12 2h1v1h-1zM1 3h1v1h-1zM12 3h1v1h-1zM0 4h1v1h-1zM13 4h1v1h-1zM0 5h1v1h-1zM13 5h1v1h-1zM0 6h1v1h-1zM13 6h1v1h-1zM0 7h1v1h-1zM13 7h1v1h-1zM0 8h1v1h-1zM13 8h1v1h-1zM1 9h1v1h-1zM12 9h1v1h-1zM1 10h1v1h-1zM12 10h1v1h-1zM2 11h2v1h-2zM10 11h2v1h-2zM4 12h6v1h-6z"/><path fill="#1084d0" d="M4 1h2v1h-2zM8 1h2v1h-2zM2 2h2v1h-2zM9 2h3v1h-3zM2 3h1v1h-1zM9 3h1v1h-1zM1 4h2v1h-2zM9 4h2v1h-2zM1 5h3v1h-3zM9 5h4v1h-4zM1 6h4v1h-4zM9 6h4v1h-4zM1 7h4v1h-4zM8 7h5v1h-5zM1 8h4v1h-4zM7 8h3v1h-3zM12 8h1v1h-1zM2 9h3v1h-3zM6 9h4v1h-4zM2 10h3v1h-3zM6 10h6v1h-6zM4 11h6v1h-6z"/><path fill="#1a9a2a" d="M6 1h2v1h-2zM4 2h5v1h-5zM3 3h6v1h-6zM10 3h2v1h-2zM3 4h6v1h-6zM11 4h2v1h-2zM4 5h5v1h-5zM5 6h4v1h-4zM5 7h3v1h-3zM5 8h2v1h-2zM10 8h2v1h-2zM5 9h1v1h-1zM10 9h2v1h-2zM5 10h1v1h-1z"/></svg><span><b>Mapa</b>Navegue pelo MapBiomas com as mãos e veja o uso da terra mudar de ano em ano.<small>MediaPipe, geotiff.js e dados do MapBiomas</small></span></a></li>
+<li><a href="detector/"><svg viewBox="0 0 14 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000" d="M0 0h3v1h-3zM11 0h3v1h-3zM0 1h1v1h-1zM13 1h1v1h-1zM0 2h1v1h-1zM3 2h8v1h-8zM13 2h1v1h-1zM3 3h1v1h-1zM10 3h1v1h-1zM3 4h1v1h-1zM10 4h3v1h-3zM3 5h1v1h-1zM10 5h1v1h-1zM12 5h1v1h-1zM3 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM3 7h1v1h-1zM10 7h3v1h-3zM3 8h1v1h-1zM10 8h1v1h-1zM3 9h8v1h-8zM0 10h1v1h-1zM13 10h1v1h-1zM0 11h3v1h-3zM11 11h3v1h-3z"/><path fill="#fff" d="M4 3h6v1h-6zM4 4h6v1h-6zM4 5h6v1h-6zM4 6h6v1h-6zM4 7h6v1h-6zM4 8h6v1h-6z"/></svg><span><b>Detector</b>Mede o rosto e a mão, e dá nome aos objetos da sala.<small>MediaPipe, com quatro modelos</small></span></a></li>
+</ul></section>
+<section class="janela"><h2>Como funciona</h2>
 <p>É tudo página de internet. Não precisa instalar nada, e funciona no Chrome e no Safari. A cada quadro da câmera, um modelo encontra os pontos do corpo e o código usa esses pontos: a distância entre o polegar e o indicador, por exemplo, vira a pinça.</p>
 <p>O vídeo é processado no próprio aparelho e não é enviado para lugar nenhum. O que vem da internet são os modelos, as bibliotecas e os pedaços do mapa.</p></section>
-<section class="about"><h2>Tecnologias</h2><dl>
+<section class="janela"><h2>Tecnologias</h2><dl>
 <div><dt>MediaPipe, do Google</dt><dd>Os modelos que enxergam: 21 pontos em cada mão, 478 no rosto e 80 tipos de objeto.</dd></div>
 <div><dt>Canvas</dt><dd>Junta a câmera e os desenhos numa imagem só. Por isso dá para gravar o efeito junto.</dd></div>
 <div><dt>Web Audio</dt><dd>Faz o som das cordas e da bateria na hora, sem áudio gravado.</dd></div>
-<div><dt>WebGL</dt><dd>Desenha o crânio e o cérebro em 3D, encaixados no rosto.</dd></div>
+<div><dt>WebGL</dt><dd>Desenha o crânio em 3D por cima do rosto, com brilho de raio-x.</dd></div>
 <div><dt>geotiff.js</dt><dd>Lê só o trecho do mapa que aparece na tela, de arquivos com mais de 1 GB.</dd></div>
 <div><dt>BodyParts3D</dt><dd>Os ossos e o cérebro do Scanner vêm deste banco de anatomia, do Database Center for Life Science, no Japão (CC BY 4.0).</dd></div>
 <div><dt>GitHub Pages</dt><dd>Hospeda o site. É HTML e JavaScript puro, sem servidor próprio.</dd></div></dl></section>
-<section class="about"><h2>De onde veio</h2>
+<section class="janela"><h2>De onde veio</h2>
 <p>De uns vídeos no Instagram em que as pessoas controlavam a tela com a mão. Quis fazer os meus para entender como funciona. São protótipos, então ainda tem coisa para ajustar.</p>
 <p><a href="https://github.com/wallyboy22/vision-lab">Ver o código no GitHub</a></p></section>
 </main>

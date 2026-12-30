@@ -12,15 +12,15 @@ Comecei a ver no Instagram uns vídeos de gente controlando coisas na tela com a
 
 https://wallyboy22.github.io/vision-lab/maestro/
 
-Junte as duas mãos em pinça e afaste: nasce uma corda entre elas. Ela fica muda até você passar os dedos por cima, aí vibra, solta faísca e soa. Corda curta é aguda, corda comprida é grave. Passar mais rápido toca mais forte.
+Com uma mão, junte os dedos em pinça, segure meio segundo e puxe: nasce uma corda. Ela fica muda até você passar os dedos por cima, aí vibra, solta faísca e soa. Corda curta é aguda, corda comprida é grave. Passar mais rápido toca mais forte.
 
 O melhor é segurar uma ponta com uma mão e tocar com a outra: a nota vai mudando com o tamanho. São cinco notas (dó, ré, mi bemol, sol e lá bemol), cada uma com a sua cor.
 
-Com uma mão só, segure a pinça meio segundo e puxe. A espera evita criar corda sem querer. Para apagar uma corda, encolha até sumir.
+A espera de meio segundo evita criar corda sem querer. Para apagar uma corda, encolha até sumir.
 
 O painel no canto mostra o que o código está entendendo: distância entre os dedos, velocidade e nota.
 
-Se em vez de puxar você fizer um círculo com a pinça de uma mão, nasce um tambor. O tamanho escolhe a peça: pequeno é chimbal, depois vêm caixa, tom e bumbo. Toca quando a ponta do dedo entra nele. Para mudar o tamanho, pegue pela borda. Para mudar de lugar, pegue pelo meio.
+Com as duas mãos em pinça, junte uma na outra e abra: nasce um tambor, do tamanho em que você soltar. O tamanho escolhe a peça: pequeno é chimbal, depois vêm caixa, tom e bumbo. Toca quando a ponta do dedo entra nele. Para mudar o tamanho, pegue pela borda ou com as duas mãos. Para mudar de lugar, pegue pelo meio.
 
 Cabem dezesseis peças, entre cordas e tambores.
 
@@ -39,9 +39,13 @@ Abra no Chrome ou no Safari do celular e libere a câmera. O vídeo é processad
 
 https://wallyboy22.github.io/vision-lab/moldura/
 
-Você mostra as duas mãos e as pontas dos polegares e dos indicadores viram os quatro cantos de uma moldura. O que estiver dentro dela aparece com outro filtro: negativo, térmico (só as cores, não mede temperatura) ou contorno. Mexeu a mão, a moldura acompanha.
+Você mostra as duas mãos e as pontas dos polegares e dos indicadores viram os quatro cantos de uma moldura. O que estiver dentro dela aparece com outro filtro: raio-x, negativo, térmico (só as cores, não mede temperatura) ou contorno. Mexeu a mão, a moldura acompanha.
 
-Precisa das duas mãos livres, então apoie o celular em algum lugar.
+Com uma mão só em pinça, aparece uma janela pendurada nos dedos, para levar por cima do rosto.
+
+No raio-x, só o pedaço do crânio que está dentro da moldura aparece.
+
+É melhor ter as mãos livres, então apoie o celular em algum lugar.
 
 ## Scanner
 
@@ -49,17 +53,19 @@ https://wallyboy22.github.io/vision-lab/scanner/
 
 Um raio-x de brincadeira. O crânio encaixa no seu rosto, gira junto com a cabeça e abre a boca quando você abre.
 
-O controle da direita vai entrando: rosto, músculos da face, músculos da mastigação, crânio, cérebro e miolo. Os olhos seguem a sua íris. O botão de etiqueta mostra os nomes das estruturas. O de baixo corta de lado, para ficar metade rosto e metade scanner.
+A página abre no raio-x, que é leve (uns 500 KB de crânio). No ícone da caveira tem a anatomia em cores, que é mais pesada (4 MB) e só é baixada se você escolher, e também as centopeias e os insetos.
+
+Na anatomia, o controle da direita vai entrando: rosto, músculos da face, músculos da mastigação, crânio, cérebro e miolo. Os olhos seguem a sua íris. O botão de etiqueta mostra os nomes das estruturas. O de baixo corta de lado, para ficar metade rosto e metade scanner.
 
 Os insetos e as centopeias andam por fora e por dentro: entram pela órbita, passam sobre o cérebro e saem pelo nariz ou pela boca. O caminho foi calculado na superfície dos ossos.
-
-Dá para escolher o que tem dentro: um cérebro normal, centopeias, insetos, uma cobra, nada (ou quase nada) ou uma turbina num crânio de aço parafusado.
 
 No miolo aparecem o corpo caloso, os ventrículos (azul), o tálamo (laranja), os núcleos da base (roxo), o hipocampo (verde), o cerebelo e o tronco.
 
 É ilustração. Não mostra nada real de dentro de ninguém e não serve como exame.
 
-Anatomia: BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International. Usei [esta cópia em STL](https://github.com/Kevin-Mattheus-Moerman/BodyParts3D), juntei as peças da cabeça e reduzi para uns 400 mil triângulos (`scanner/cabeca.bin`).
+Anatomia: BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International. O encaixe usa doze pontos do rosto. O código procura a posição, o giro, a distância e a altura que melhor explicam esses pontos, contando com a deformação que a câmera causa quando o rosto está perto (`scanner/raiox.js`).
+
+Para o modelo, usei [esta cópia em STL](https://github.com/Kevin-Mattheus-Moerman/BodyParts3D), juntei as peças da cabeça e reduzi para uns 54 mil triângulos no raio-x (`scanner/raiox.bin`) e 400 mil na anatomia (`scanner/cabeca.bin`).
 
 ## Mapa
 
@@ -91,15 +97,15 @@ As medidas são aproximadas. A escala vem da íris, que tem uns 11,7 mm em quase
 
 - **MediaPipe Hand Landmarker**, do Google, acha 21 pontos em cada mão. A distância entre a ponta do polegar e a do indicador diz se a pinça está fechada.
 - **MediaPipe Face Landmarker** acha 478 pontos no rosto. Deles saem a posição, o tamanho e o giro da cabeça.
-- **MediaPipe Image Segmenter** separa pele, cabelo, roupa e acessórios, para achar óculos e brincos.
+- **MediaPipe Image Segmenter** separa pele, cabelo, roupa e acessórios, para achar óculos e brincos. Roda separado, de tempos em tempos, para não travar a câmera.
 - **MediaPipe Object Detector**, com o modelo EfficientDet-Lite0, acha os objetos.
 - **geotiff.js** lê só os pedaços do mapa que aparecem na tela, de arquivos de mais de 1 GB.
-- **WebGL** desenha o scanner. Os ossos, o cérebro e as estruturas internas são de um modelo de anatomia real. A cobra e a turbina são fórmulas, calculadas pixel a pixel (`scanner/cabeca.js`).
+- **WebGL** desenha o scanner. Os ossos, o cérebro e as estruturas internas são de um modelo de anatomia real. O raio-x soma a luz das bordas do osso, e o brilho em volta é a mesma imagem reduzida e esticada de volta.
 - **Canvas** desenha a câmera, o esqueleto da mão e as cordas.
 - **Web Audio** toca as notas, em cinco notas que combinam entre si. O som de corda é sintetizado com o algoritmo de Karplus-Strong, e a bateria com osciladores e ruído. Não tem nenhum áudio gravado.
 - **MediaRecorder** grava o que está na tela junto com o som.
 
-É HTML e JavaScript puro, sem framework e sem build. O MediaPipe e o geotiff.js vêm de CDN, então a página precisa de internet para carregar.
+É HTML e JavaScript puro, sem framework e sem build. A cara de computador dos anos 90 está toda em `retro.css`. O MediaPipe e o geotiff.js vêm de CDN, então a página precisa de internet para carregar.
 
 ## Rodar no computador
 

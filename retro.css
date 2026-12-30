@@ -1,0 +1,42 @@
+/* Cara de computador dos anos 90: janelas cinzas com relevo, letra de pixel e nada de sombra macia.
+   Entra por último em todas as páginas. Para mudar o visual do site inteiro, mexa só aqui. */
+:root{--cinza:#c3c3c3;--azul:#000080;--pixel:'Pixelify Sans','Courier New',monospace;--texto:Verdana,Geneva,'DejaVu Sans',sans-serif;
+--alto:inset -1px -1px #000,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf;--baixo:inset -1px -1px #fff,inset 1px 1px #000,inset -2px -2px #dfdfdf,inset 2px 2px #808080}
+body{font-family:var(--texto);font-size:14px;color-scheme:light}
+canvas,video{border-radius:0!important}
+body:has(#home:not([hidden])) canvas{image-rendering:pixelated}
+button,button.main,.btn{font:600 16px/1.2 var(--pixel);color:#000;background:var(--cinza);border-radius:0;box-shadow:var(--alto);padding:10px 16px}
+button.main{font-weight:700;color:#000;background:var(--cinza);outline:1px solid #000}
+button:active,button[aria-pressed=true],#draw.on{box-shadow:var(--baixo)!important;color:#000}
+button:focus-visible,a:focus-visible,.track:focus-visible{outline:2px dotted #000;outline-offset:-6px}
+/* janela */
+#home,.janela{background:var(--cinza);color:#000;box-shadow:var(--alto);border-radius:0}
+#home{left:10px;right:10px;margin:auto;bottom:calc(78px + env(safe-area-inset-bottom,0px));padding:4px 4px 16px!important;max-width:520px}
+#home>*{margin-left:12px;margin-right:12px;max-width:none}
+#home h1,.janela>h2{font:700 18px/1 var(--pixel);color:#fff;background:var(--azul) linear-gradient(90deg,#000080,#1084d0);margin:0 0 12px;padding:8px 10px;display:flex;align-items:center;justify-content:space-between}
+#home h1::after,.janela>h2::after{content:'';width:18px;height:16px;flex:none;box-shadow:var(--alto);background:linear-gradient(45deg,#0000 44%,#000 44% 56%,#0000 56%) center/9px 9px no-repeat,linear-gradient(-45deg,#0000 44%,#000 44% 56%,#0000 56%) center/9px 9px no-repeat,var(--cinza)}
+#home a{color:#00e!important}
+/* avisos: a etiqueta amarela de ajuda */
+#msg{background:#ffffe1;color:#000;border:1px solid #000;border-radius:0;box-shadow:3px 3px #0006;padding:8px 12px;font-size:13px}
+/* barra de ferramentas */
+#tools,#years,#modes{background:var(--cinza)!important;box-shadow:var(--alto);border-radius:0!important;padding:5px!important;gap:3px!important}
+#tools button,#years button,#modes button{background:var(--cinza);border-radius:0;box-shadow:var(--alto);color:#000;min-height:44px}
+#tools button[aria-pressed=true],#years button[aria-pressed=true],#modes button[aria-pressed=true]{background:repeating-conic-gradient(#fff 0 25%,#c3c3c3 0 50%) 0 0/4px 4px!important;color:#000;box-shadow:var(--baixo)}
+#tools svg,#tags[aria-pressed=true] svg{stroke:#000!important;color:#000!important;stroke-linecap:square!important;stroke-linejoin:miter!important;shape-rendering:crispEdges}
+#rec::before{border:0!important}#rec i{background:#d00000!important}#rec.on i{border-radius:0!important}
+#sec{border-radius:0!important;background:#d00000!important;color:#fff!important;font-family:var(--pixel)}
+#take{background:#008080!important}
+/* controles deslizantes */
+.track::before{border-radius:0!important;background:#fff!important;box-shadow:var(--baixo)!important}
+#deep::before{width:8px!important;left:18px!important}#side::before{height:8px!important;top:18px!important}
+.track i{border:0!important;border-radius:0!important;background:var(--cinza)!important;box-shadow:var(--alto)}
+#deep i{width:32px;height:20px;margin:-10px -16px}#side i{width:20px;height:32px;margin:-16px -10px}
+#deep span{border-radius:0!important;background:#ffffe1!important;color:#000!important;border:1px solid #000}#deep span.on{background:#000080!important;color:#fff!important}
+/* painéis de informação */
+#data{background:#000c!important;color:#3f6;border-radius:0!important;font:600 14px/1.4 var(--pixel);border:1px solid #3f6}#data dt{opacity:.85}
+#info:not(button){background:var(--cinza)!important;color:#000;border-radius:0!important;box-shadow:var(--alto)}#info b{font-family:var(--pixel)}#info i{border-radius:0!important;border-color:#000!important}
+#src{border-radius:0!important;background:#ffffe1!important;color:#000}#src a{color:#00e!important}
+label{background:var(--cinza)!important;color:#000;border-radius:0!important;box-shadow:var(--alto)}input{accent-color:#000080!important}
+/* setas entre as páginas */
+.nav{background:var(--cinza)!important;border:0!important;border-radius:0!important;box-shadow:var(--alto)}.nav svg{stroke:#000!important;stroke-linecap:square!important;stroke-linejoin:miter!important;shape-rendering:crispEdges}
+#who{background:var(--azul)!important;color:#fff!important;border-radius:0!important;font-family:var(--pixel)!important}

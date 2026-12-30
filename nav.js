@@ -8,7 +8,7 @@ const mem={get(){try{const v=sessionStorage.getItem('cam');sessionStorage.remove
   const css=document.createElement('style');
   css.textContent=`.nav{position:fixed;z-index:1;bottom:calc(var(--nav,23px) + env(safe-area-inset-bottom,0px));width:42px;height:42px;min-height:0;padding:0;border-radius:50%;background:#0b1c7399;display:grid;place-items:center}
 .nav:active{background:#ffd83d}.nav svg{margin:0;width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.nav:active svg{stroke:#0b1c73}
-#prev{left:7px}#next{right:7px}#home{padding-bottom:86px!important}#take{z-index:2}
+#prev{left:7px}#next{right:7px}#take{z-index:2}
 #who{position:fixed;z-index:1;left:0;right:0;top:42%;margin:auto;width:fit-content;background:#ffd83d;color:#0b1c73;font-weight:700;font-size:26px;border-radius:16px;padding:8px 22px;pointer-events:none;transition:opacity .4s}`;
   document.head.append(css);
   const go=t=>{const r=$('rec');if(r&&r.classList.contains('on')){r.click();return} /* gravando: o primeiro toque só encerra o take */

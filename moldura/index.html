@@ -3,11 +3,11 @@
 <title>Moldura</title>
 <meta name="description" content="Faça uma moldura com as duas mãos e veja o mundo com outro filtro.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&display=swap">
 <style>
 html,body{height:100%}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:#e2452c;color:#fff;color-scheme:dark;font:500 16px/1.45 Outfit,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:#e2452c;color:#fff;color-scheme:dark;font:500 16px/1.45 "Pixelify Sans",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 [hidden]{display:none!important}
 button{font:inherit;color:#fff;background:#0b1c73;border:0;border-radius:12px;min-height:44px;padding:8px 13px;cursor:pointer;touch-action:manipulation}
 button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
@@ -31,21 +31,23 @@ p{margin:0 0 16px;max-width:34em}
 #sec:empty{display:none}
 #take{position:fixed;inset:0;background:#e2452c;padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
 #tv{max-width:100%;max-height:calc(100% - 70px);border-radius:14px;background:#0b1c73}
-</style></head><body>
+</style><link rel="stylesheet" href="../retro.css"></head><body>
 <video id="v" playsinline muted></video><canvas id="c"></canvas>
 <section id="home"><h1>Moldura</h1>
-<p>Mostre as duas mãos para a câmera. As pontas dos polegares e dos indicadores viram os cantos de uma moldura, e o que estiver dentro muda de cor. Apoie o celular para ficar com as mãos livres.</p>
+<p>Mostre as duas mãos para a câmera. As pontas dos polegares e dos indicadores viram os cantos de uma moldura, e dentro dela aparece o raio-x, o negativo ou o calor. Com uma mão só, junte os dedos em pinça e leve a janela por aí. Apoie o celular para ficar com as mãos livres.</p>
+<p style="font-size:13px;line-height:1.35;opacity:.85">Crânio: BodyParts3D, © The Database Center for Life Science, <a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
 <div class="row"><button class="main" id="cam">Abrir câmera</button></div></section>
 <div id="msg" role="status" hidden></div>
 <div id="bar" hidden><div id="tools"><button id="fx" aria-label="Trocar filtro" title="Trocar filtro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button><button id="rec" aria-label="Gravar" title="Gravar"><i></i><b id="sec"></b></button><button id="flip" aria-label="Virar câmera" title="Virar câmera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 3v5h-5M20 15a8 8 0 0 1-14 3l-2-2M4 21v-5h5"/></svg></button></div></div>
 <div id="take" hidden><video id="tv" playsinline controls loop></video><div class="row"><button class="main" id="back">Voltar para a câmera</button></div></div>
+<script src="../scanner/raiox.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),v=$('v'),c=$('c'),g=c.getContext('2d');
 let mode='home',facing='user',stream=null,mr=null,recAt=0,url='',held=0,W=0,H=0,D=1;
 const name=(i,t)=>{$(i).title=t;$(i).setAttribute('aria-label',t)};
 const say=t=>{$('msg').hidden=!t;if($('msg').textContent!==t)$('msg').textContent=t};
-const size=()=>{D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D};
+const size=()=>{D=mode=='home'?.36:Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D};
 addEventListener('resize',size);size();
 function cover(ctx,w,h){const r=Math.max(w/v.videoWidth,h/v.videoHeight),a=v.videoWidth*r,b=v.videoHeight*r;ctx.save();if(facing=='user'){ctx.translate(w,0);ctx.scale(-1,1)}ctx.drawImage(v,(w-a)/2,(h-b)/2,a,b);ctx.restore()}
 
@@ -57,13 +59,24 @@ const load=()=>loading||(loading=(async()=>{const m=await import(MP+'/vision_bun
   try{lm=await make('GPU')}catch(e){lm=await make('CPU')}})().catch(e=>{loading=null;throw e}));
 function place(q){const z=Math.max(W/v.videoWidth,H/v.videoHeight),a=v.videoWidth*z,b=v.videoHeight*z,x=((W-a)/2+q.x*a)/W;return{x:facing=='user'?1-x:x,y:((H-b)/2+q.y*b)/H}}
 
+/* o raio-x usa o mesmo crânio do Scanner. O modelo do rosto só é baixado quando alguém escolhe esse filtro */
+let raio=null,rosto=null,rostoLoad=null,heads=[],semRosto=0,vez=0;
+const ligaRaio=()=>rostoLoad||(rostoLoad=(async()=>{if(!raio)raio=criarRaioX('../scanner/raiox.bin');if(!raio)throw new Error('sem WebGL');const m=await import(MP+'/vision_bundle.mjs'),f=await m.FilesetResolver.forVisionTasks(MP+'/wasm');
+  const make=d=>m.FaceLandmarker.createFromOptions(f,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:d},runningMode:'VIDEO',numFaces:2});
+  try{rosto=await make('GPU')}catch(e){rosto=await make('CPU')}await raio.pronta})().catch(e=>{rostoLoad=null;throw e}));
+const pedeRaio=()=>{say('Carregando o raio-x. Na primeira vez demora um pouco.');held=performance.now()+800;ligaRaio().catch(e=>{console.error(e);held=performance.now()+4000;say('O raio-x não carregou. Confira a internet e tente de novo.')})};
 /* cantos: polegar (4) e indicador (8) da mão esquerda da tela, depois da direita */
-let box=null,miss=0,count=0;
+let box=null,miss=0,count=0,pin=0,lado=1,baixo=0;
 function see(){
   if(v.currentTime==vt)return;vt=v.currentTime;ts=Math.max(ts+1,performance.now());
+  if(FX[fx][0]=='Raio-x'&&rosto&&(vez^=1)){const f=rosto.detectForVideo(v,ts).faceLandmarks;if(f.length){semRosto=0;heads=acompanha(heads,f,v.videoWidth,v.videoHeight,W,H)}else if(++semRosto>5)heads=[];return} /* um quadro para o rosto, outro para as mãos */
   const hs=lm.detectForVideo(v,ts).landmarks.map(l=>l.map(place)).sort((a,b)=>a[9].x-b[9].x);count=hs.length;
-  if(count<2){if(++miss>8)box=null;return}miss=0;
-  const n=[hs[0][4],hs[0][8],hs[1][4],hs[1][8]];
+  let n;
+  if(count==1){ /* uma mão só em pinça: uma janela pendurada nos dedos */
+    const h=hs[0],G=(a,b)=>Math.hypot((a.x-b.x)*W,(a.y-b.y)*H),r=G(h[4],h[8])/(G(h[0],h[9])||1);pin=r<(pin?.5:.3);if(pin){const x=(h[4].x+h[8].x)/2,y=(h[4].y+h[8].y)/2,S=Math.min(W,H)*.62,a=S/W,b=S/H;if(!box||x>.6)lado=x>.5?-1:1;if(x<.4)lado=1;baixo=y<b*(baixo?1.1:.8)?1:0;
+      const x2=x+a*lado,y2=y+(baixo?b:-b),e=Math.min(x,x2),d=Math.max(x,x2),t=Math.min(y,y2),k=Math.max(y,y2);n=[{x:e,y:k},{x:e,y:t},{x:d,y:k},{x:d,y:t}]}}
+  if(count<2&&!n){if(++miss>8)box=null;return}miss=0;
+  n=n||[hs[0][4],hs[0][8],hs[1][4],hs[1][8]];
   box=box?box.map((p,i)=>{const d=Math.hypot(n[i].x-p.x,n[i].y-p.y),k=Math.min(.9,.35+d*6);return{x:p.x+(n[i].x-p.x)*k,y:p.y+(n[i].y-p.y)*k}}):n}
 /* ordena os cantos em volta do centro, para a moldura nunca virar uma gravata-borboleta */
 const ring=q=>{const x=q.reduce((a,p)=>a+p.x,0)/4,y=q.reduce((a,p)=>a+p.y,0)/4;return[...q].sort((a,b)=>Math.atan2((a.y-y)*H,(a.x-x)*W)-Math.atan2((b.y-y)*H,(b.x-x)*W))};
@@ -78,11 +91,12 @@ function pixels(q,wide,fn){ /* copia o pedaço da tela sob a moldura em baixa re
 const heat=[[0,[10,8,60]],[.25,[90,10,150]],[.5,[225,40,90]],[.75,[255,150,20]],[1,[255,250,190]]],LUT=[...Array(256)].map((_,i)=>{const t=i/255,j=Math.max(1,heat.findIndex(s=>s[0]>=t)),a=heat[j-1],b=heat[j],u=(t-a[0])/(b[0]-a[0]);return a[1].map((n,m)=>n+(b[1][m]-n)*u)});
 const lum=(d,i)=>.3*d[i]+.59*d[i+1]+.11*d[i+2];
 const FX=[
+  ['Raio-x',()=>{g.fillStyle='#120a2255';g.fillRect(0,0,W,H);if(raio&&raio.ok&&heads.length){raio.pintar(g,heads,W,H,facing=='user',Math.min(D,1.5));for(const h of heads)raio.mira(g,h,W,H,facing=='user',performance.now())}}],
   ['Negativo',()=>{g.globalCompositeOperation='difference';g.fillStyle='#fff';g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over'}],
   ['Térmico',q=>pixels(q,260,d=>{for(let i=0;i<d.length;i+=4){const n=LUT[lum(d,i)|0];d[i]=n[0];d[i+1]=n[1];d[i+2]=n[2]}})],
   ['Contorno',q=>pixels(q,420,(d,w,h)=>{const l=new Float32Array(w*h);for(let i=0;i<l.length;i++)l[i]=lum(d,i*4);
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,e=x&&y&&x<w-1&&y<h-1?Math.min(1,Math.hypot(l[i+1]-l[i-1],l[i+w]-l[i-w])/70):0;d[i*4]=8+110*e;d[i*4+1]=14+241*e;d[i*4+2]=40+215*e}})]];
-let fx=0;try{fx=(+localStorage.getItem('moldura-fx')||0)%FX.length}catch(e){}
+let fx=0;try{fx=(+localStorage.getItem('moldura-filtro')||0)%FX.length}catch(e){}
 
 /* cena de exemplo da abertura */
 const demo=t=>{const cx=.5+.1*Math.sin(t*.7),cy=.3+.03*Math.sin(t),a=.26+.05*Math.sin(t*.9),b=.11+.03*Math.cos(t*.8);return[{x:cx-a,y:cy+b},{x:cx-a+.04,y:cy-b},{x:cx+a,y:cy+b-.02},{x:cx+a-.05,y:cy-b-.02}]};
@@ -93,13 +107,13 @@ function frame(){
   requestAnimationFrame(frame);g.setTransform(D,0,0,D,0,0);g.fillStyle='#e2452c';g.fillRect(0,0,W,H);
   const live=stream&&v.videoWidth&&mode=='hand';let q=null;
   if(mode=='home'){scene();q=demo(performance.now()/1000)}
-  if(live){cover(g,W,H);if(lm){see();q=box;if(performance.now()>held)say(box?'':count?'Falta uma mão. Mostre as duas':'Mostre as duas mãos, com polegar e indicador abertos')}}
-  if(q){q=ring(q);g.save();path(q);g.clip();FX[mode=='home'?0:fx][1](q);g.restore();
+  if(live){cover(g,W,H);if(lm){see();q=box;if(performance.now()>held)say(FX[fx][0]=='Raio-x'&&!(rosto&&raio.ok)?'Carregando o raio-x…':box?FX[fx][0]=='Raio-x'&&!heads.length?'Mostre o rosto também':'':count?'Junte os dedos em pinça ou mostre a outra mão':'Mostre as duas mãos, com polegar e indicador abertos, ou uma só em pinça')}}
+  if(q){q=ring(q);g.save();path(q);g.clip();FX[mode=='home'?1:fx][1](q);g.restore();
     path(q);g.lineJoin='round';g.lineWidth=7;g.strokeStyle='#0b1c73';g.stroke();g.lineWidth=3;g.strokeStyle='#fff';g.stroke();
     for(const p of q)for(const[r,f]of[[10,'#0b1c73'],[7,'#ffd83d']]){g.beginPath();g.arc(p.x*W,p.y*H,r,0,7);g.fillStyle=f;g.fill()}}
   if(mr){const n=(performance.now()-recAt)/1000|0;$('sec').textContent=n+' s';if(n>=60&&mr.state=='recording')mr.stop()}
 }
-const go=m=>{mode=m;box=null;$('home').hidden=true;$('bar').hidden=false;say('')};
+const go=m=>{mode=m;size();box=null;heads=[];$('home').hidden=true;$('bar').hidden=false;say('')};
 const stop=()=>{stream&&stream.getTracks().forEach(t=>t.stop());stream=null};
 const WHY={NotAllowedError:'A câmera está bloqueada para este site. Libere nas permissões do navegador e tente de novo. Se abriu o link dentro de outro app, abra no Chrome ou Safari.',
   NotReadableError:'A câmera está ocupada. Feche outras abas ou apps que usam a câmera e tente de novo.',NotFoundError:'Não achei câmera neste aparelho.',
@@ -107,7 +121,7 @@ const WHY={NotAllowedError:'A câmera está bloqueada para este site. Libere nas
 /* pede a câmera. Na troca, o celular às vezes ainda está soltando a anterior: espera e tenta de novo */
 const nap=t=>new Promise(r=>setTimeout(r,t));
 async function ask(swap){const m=navigator.mediaDevices;if(!m||!m.getUserMedia)throw{name:'Sem'};
-  const soft={facingMode:facing,width:{ideal:1280}},hard={facingMode:{exact:facing}};let err;
+  const soft={facingMode:facing,width:{ideal:960}},hard={facingMode:{exact:facing}};let err;
   for(const[t,c]of swap?[[250,hard],[700,hard],[1200,{facingMode:facing}]]:[[0,soft],[500,{facingMode:facing}],[900,true]]){await nap(t);
     try{return await m.getUserMedia({video:c,audio:false})}catch(e){err=e;if(e.name=='NotAllowedError')break}}
   throw err}
@@ -119,12 +133,13 @@ async function open(next,swap){
     const got=await late(p,25000);if(me!=turn)return false;stream=got;v.srcObject=null;v.srcObject=got;await late(v.play(),8000);
     const f=got.getVideoTracks()[0].getSettings().facingMode;if(f)facing=f;else if(!('ontouchstart'in self))facing='user';vt=-1;go(next);return true}
   catch(e){if(me!=turn)return false;turn++;console.error(e);stop();if(swap)return false;const t=WHY[e.name]||'A câmera não abriu ('+(e.name||'erro')+'). Recarregue e tente de novo.';
-    mode='home';$('home').hidden=false;$('bar').hidden=true;say(t);return false}}
+    mode='home';size();$('home').hidden=false;$('bar').hidden=true;say(t);return false}}
 async function camera(){if(!await open('hand')||lm)return;
   say('Carregando o reconhecimento da mão. Na primeira vez demora um pouco.');
-  try{await load()}catch(e){console.error(e);held=1/0;say('Não consegui carregar o reconhecimento da mão. Confira a internet e recarregue a página.')}}
+  try{await load()}catch(e){console.error(e);held=1/0;say('Não consegui carregar o reconhecimento da mão. Confira a internet e recarregue a página.');return}
+  if(FX[fx][0]=='Raio-x')pedeRaio()}
 $('cam').onclick=camera;
-$('fx').onclick=()=>{fx=(fx+1)%FX.length;held=performance.now()+1200;say(FX[fx][0]);try{localStorage.setItem('moldura-fx',fx)}catch(e){}};
+$('fx').onclick=()=>{fx=(fx+1)%FX.length;held=performance.now()+1200;say(FX[fx][0]);if(FX[fx][0]=='Raio-x'&&!(rosto&&raio.ok))pedeRaio();try{localStorage.setItem('moldura-filtro',fx)}catch(e){}};
 $('flip').onclick=async()=>{const was=facing;facing=was=='user'?'environment':'user';if(await open('hand',true)||stream)return;
   const t=turn;facing=was;if(await open('hand')&&t+1==turn){held=performance.now()+5000;say('Não consegui trocar de câmera neste aparelho. Continuei com a anterior.')}};
 $('rec').hidden=!(self.MediaRecorder&&c.captureStream);
