@@ -238,6 +238,11 @@ const pt=e=>({x:e.clientX/W,y:e.clientY/H});
 c.onpointerdown=e=>{if(mode!='touch')return;sound();c.setPointerCapture(e.pointerId);say('');old=pt(e);if(making)cur=take(old);else tap(old)};
 c.onpointermove=e=>{if(mode!='touch'||!old)return;const q=pt(e);if(cur)pull(cur,q);else sweep(old,q);old=q};c.onpointerup=c.onpointercancel=()=>{if(mode=='touch'){end();old=null}};
 document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden){ac.suspend();if(mr)mr.stop();if(stream){resume=mode;stop()}}else{if($('take').hidden)ac.resume();if(resume){const m=resume;resume=null;open(m)}}});
+/* guarda as cordas e os tambores enquanto a aba estiver aberta, para não perder ao trocar de ferramenta */
+try{const o=JSON.parse(sessionStorage.getItem('maestro')||'[]');if(Array.isArray(o)){lines=o.map(l=>({...l,amp:0,t:0,mute:0}));made=lines.length}}catch(e){}
+addEventListener('pagehide',()=>{try{sessionStorage.setItem('maestro',JSON.stringify(lines.filter(l=>!l.path).map(({a,b,r,k})=>({a,b,r,k}))))}catch(e){}});
+addEventListener('pointerdown',()=>{if(ac&&ac.state=='suspended'&&$('take').hidden)ac.resume()});
 frame();
 }
-</script></body></html>
+</script>
+<script src="../nav.js"></script></body></html>

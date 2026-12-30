@@ -1,6 +1,6 @@
 # vision-lab
 
-Meus testes com visão computacional no navegador. Cada pasta é um experimento.
+Meus testes com visão computacional no navegador. Cada pasta é um experimento. As setas nos cantos de baixo passam de um para o outro (`nav.js`).
 
 Site: https://wallyboy22.github.io/vision-lab/
 
