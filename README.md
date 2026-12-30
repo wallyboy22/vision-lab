@@ -6,20 +6,22 @@ Site: https://wallyboy22.github.io/vision-lab/
 
 ## De onde veio
 
-Comecei a ver no Instagram uns vídeos de gente controlando coisas na tela com a mão, usando só a câmera. Num deles a pessoa desenhava uma linha no ar e a linha tocava música. Quis fazer um igual para entender como funciona.
+Comecei a ver no Instagram uns vídeos de gente controlando coisas na tela com a mão, usando só a câmera. Num deles a pessoa criava uma linha no ar e tocava nela com a mão, como se fosse uma corda. Quis fazer um igual para entender como funciona.
 
 ## Maestro
 
 https://wallyboy22.github.io/vision-lab/maestro/
 
-Você junta o polegar e o indicador e desenha no ar. Quando abre os dedos, a linha começa a tocar em loop. Quanto mais alto o traço na tela, mais agudo o som. Cada linha nova entra com outro timbre, até oito ao mesmo tempo.
+Você junta o polegar e o indicador e puxa: nasce uma corda. Ela fica muda até você passar os dedos por cima, aí balança e soa como corda de violão. Corda curta é aguda, corda comprida é grave. Passar mais rápido toca mais forte.
+
+Para mudar o tamanho, pegue uma das pontas com a pinça e estique ou encurte. Encolher até sumir apaga a corda. Cabem doze de uma vez.
 
 Também dá para:
 
 - usar as duas mãos
 - gravar um take de até um minuto, com som, e assistir na hora
 - seguir um objeto pela cor, se o modelo da mão não carregar
-- desenhar com o dedo na tela, sem câmera
+- criar e tocar as cordas direto na tela, sem câmera
 
 Abra no Chrome ou no Safari do celular e libere a câmera. O vídeo é processado no próprio aparelho e não é enviado para lugar nenhum.
 
@@ -28,8 +30,8 @@ Abra no Chrome ou no Safari do celular e libere a câmera. O vídeo é processad
 ## Como funciona
 
 - **MediaPipe Hand Landmarker**, do Google, acha 21 pontos em cada mão. A distância entre a ponta do polegar e a do indicador diz se a pinça está fechada.
-- **Canvas** desenha a câmera, o esqueleto da mão e as linhas.
-- **Web Audio** gera as notas, numa escala pentatônica.
+- **Canvas** desenha a câmera, o esqueleto da mão e as cordas.
+- **Web Audio** toca as notas, numa escala pentatônica. O som de corda é sintetizado com o algoritmo de Karplus-Strong, sem nenhum áudio gravado.
 - **MediaRecorder** grava o que está na tela junto com o som.
 
 É HTML e JavaScript puro, sem framework e sem build. O MediaPipe vem de CDN, então precisa de internet para carregar.
