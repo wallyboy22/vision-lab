@@ -51,16 +51,40 @@ Dá para escolher o que tem dentro: um cérebro normal, centopeias, insetos, uma
 
 É ilustração. Não mostra nada real de dentro de ninguém e não serve como exame.
 
+## Mapa
+
+https://wallyboy22.github.io/vision-lab/mapa/
+
+O MapBiomas controlado com as mãos no ar. Uma pinça arrasta, duas pinças dão zoom. Com a mão aberta e inclinada para o lado, o ano vai trocando. O nome da classe aparece onde a ponta do indicador está.
+
+Também dá para usar pela tela, sem câmera.
+
+Os anos vão de 2019 a 2024, que são os publicados num formato que o navegador consegue ler aos pedaços. Não tem servidor no meio: a página lê os arquivos direto e colore com a legenda oficial.
+
+Dados: Projeto MapBiomas (CC-BY-SA 4.0), pelo espelho no [Source Cooperative](https://source.coop/tristangruppwri/mapbiomas). Satélite: Esri World Imagery.
+
+## Detector
+
+https://wallyboy22.github.io/vision-lab/detector/
+
+Com a câmera da frente, mede o rosto: distância até a câmera, giro, inclinação, distância entre as pupilas e as sobrancelhas, tamanho do nariz e da boca, e um palpite da cor dos olhos.
+
+Com a de trás, desenha caixas em volta dos objetos e diz o nome. Conhece 80 tipos, como copo, celular, cadeira e gato.
+
+As medidas são aproximadas. A escala vem da íris, que tem uns 11,7 mm em quase todo adulto. A distância ainda depende da lente de cada celular, então pode errar bastante. A cor dos olhos muda com a luz.
+
 ## Como funciona
 
 - **MediaPipe Hand Landmarker**, do Google, acha 21 pontos em cada mão. A distância entre a ponta do polegar e a do indicador diz se a pinça está fechada.
 - **MediaPipe Face Landmarker** acha 478 pontos no rosto. Deles saem a posição, o tamanho e o giro da cabeça.
+- **MediaPipe Object Detector**, com o modelo EfficientDet-Lite0, acha os objetos.
+- **geotiff.js** lê só os pedaços do mapa que aparecem na tela, de arquivos de mais de 1 GB.
 - **WebGL** desenha o scanner. O crânio e o que tem dentro não são modelos prontos: são fórmulas, calculadas pixel a pixel (`scanner/cabeca.js`).
 - **Canvas** desenha a câmera, o esqueleto da mão e as cordas.
 - **Web Audio** toca as notas, numa escala pentatônica. O som de corda é sintetizado com o algoritmo de Karplus-Strong, e a bateria com osciladores e ruído. Não tem nenhum áudio gravado.
 - **MediaRecorder** grava o que está na tela junto com o som.
 
-É HTML e JavaScript puro, sem framework e sem build. O MediaPipe vem de CDN, então precisa de internet para carregar.
+É HTML e JavaScript puro, sem framework e sem build. O MediaPipe e o geotiff.js vêm de CDN, então a página precisa de internet para carregar.
 
 ## Rodar no computador
 

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Detector</title>
+<meta name="description" content="A câmera mede o seu rosto e dá nome aos objetos da sala, tudo no próprio aparelho.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&display=swap">
+<style>
+html,body{height:100%}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#2b1846;color:#fff;color-scheme:dark;font:500 16px/1.45 Outfit,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+[hidden]{display:none!important}
+button{font:inherit;color:#fff;background:#0b1c73;border:0;border-radius:12px;min-height:44px;padding:8px 13px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button.main{background:#ffd83d;color:#0b1c73;font-weight:700}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#v{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none}
+#home{position:fixed;inset:auto 0 0;padding:20px max(5vw,18px) 28px;max-width:640px}
+h1{font-size:clamp(38px,11vw,52px);line-height:1.05;margin:0 0 10px}
+p{margin:0 0 16px;max-width:34em}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+#msg{position:fixed;top:12px;left:16px;right:16px;margin:auto;width:fit-content;max-width:440px;background:#0b1c73;border-radius:12px;padding:9px 14px;text-align:center}
+#bar{position:fixed;inset:auto 0 0;padding:10px 12px 16px;display:grid;gap:9px;justify-items:center}
+#tools{display:flex;gap:4px;align-items:center;background:#0b1c7399;border-radius:30px;padding:4px 8px}
+#tools button{width:46px;height:46px;min-height:0;padding:0;background:none;border-radius:50%;display:grid;place-items:center;position:relative}
+#tools button:active{background:#ffffff33}
+#tools svg{width:23px;height:23px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:#fff}
+#rec::before{content:'';position:absolute;inset:4px;border:3px solid #fff;border-radius:50%}
+#rec i{width:24px;height:24px;border-radius:50%;background:#ff4a35}
+#rec.on i{width:15px;height:15px;border-radius:4px}
+#sec{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:8px;background:#ff4a35;color:#210a04;border-radius:10px;padding:1px 9px;font-size:14px;white-space:nowrap}
+#sec:empty{display:none}
+#take{position:fixed;inset:0;background:#2b1846;padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+#tv{max-width:100%;max-height:calc(100% - 70px);border-radius:14px;background:#0b1c73}
+#data{position:fixed;left:10px;top:12px;margin:0;display:grid;grid-template-columns:auto auto;gap:1px 12px;background:#0b1c73cc;border-radius:14px;padding:8px 14px;font-size:14px;max-width:calc(100vw - 20px)}
+#data dt{opacity:.8}#data dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+#msg{top:auto;bottom:92px}
+</style></head><body>
+<video id="v" playsinline muted></video><canvas id="c"></canvas>
+<section id="home"><h1>Detector</h1>
+<p>Na câmera da frente, ele mede o seu rosto: distância, ângulos e cotas. Na de trás, dá nome aos objetos da sala. As medidas são aproximadas.</p>
+<div class="row"><button class="main" id="cam">Abrir câmera</button></div></section>
+<div id="msg" role="status" hidden></div>
+<dl id="data" hidden></dl>
+<div id="bar" hidden><div id="tools"><button id="fx" aria-label="Trocar para objetos" title="Trocar para objetos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="M12 8l4 2v4l-4 2-4-2v-4z"/></svg></button><button id="rec" aria-label="Gravar" title="Gravar"><i></i><b id="sec"></b></button><button id="flip" aria-label="Virar câmera" title="Virar câmera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 3v5h-5M20 15a8 8 0 0 1-14 3l-2-2M4 21v-5h5"/></svg></button></div></div>
+<div id="take" hidden><video id="tv" playsinline controls loop></video><div class="row"><button class="main" id="back">Voltar para a câmera</button></div></div>
+<script>
+{
+const $=i=>document.getElementById(i),v=$('v'),c=$('c'),g=c.getContext('2d');
+let mode='home',facing='user',stream=null,mr=null,recAt=0,url='',held=0,W=0,H=0,D=1;
+const name=(i,t)=>{$(i).title=t;$(i).setAttribute('aria-label',t)};
+const say=t=>{$('msg').hidden=!t;if($('msg').textContent!==t)$('msg').textContent=t};
+const size=()=>{D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D};
+addEventListener('resize',size);size();
+function cover(ctx,w,h){const r=Math.max(w/v.videoWidth,h/v.videoHeight),a=v.videoWidth*r,b=v.videoHeight*r;ctx.save();if(facing=='user'){ctx.translate(w,0);ctx.scale(-1,1)}ctx.drawImage(v,(w-a)/2,(h-b)/2,a,b);ctx.restore()}
+
+/* MediaPipe: rosto (478 pontos, com íris) e objetos (EfficientDet-Lite0, 80 classes). Tudo roda no aparelho */
+const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14',GS='https://storage.googleapis.com/mediapipe-models/';
+const ready={},wait={};let what='rosto',mesh=null,vt=-1,ts=0;
+const kit=()=>wait.kit||(wait.kit=(async()=>{const m=await import(MP+'/vision_bundle.mjs');return{m,f:await m.FilesetResolver.forVisionTasks(MP+'/wasm')}})().catch(e=>{wait.kit=null;throw e}));
+const load=w=>wait[w]||(wait[w]=(async()=>{const{m,f}=await kit(),[K,o]=w=='rosto'?[m.FaceLandmarker,{baseOptions:{modelAssetPath:GS+'face_landmarker/face_landmarker/float16/1/face_landmarker.task'},numFaces:1}]:[m.ObjectDetector,{baseOptions:{modelAssetPath:GS+'object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite'},scoreThreshold:.4,maxResults:12}];
+  const make=d=>K.createFromOptions(f,{...o,baseOptions:{...o.baseOptions,delegate:d},runningMode:'VIDEO'});if(w=='rosto')mesh=K.FACE_LANDMARKS_TESSELATION||null;
+  try{ready[w]=await make('GPU')}catch(e){ready[w]=await make('CPU')}})().catch(e=>{wait[w]=null;throw e}));
+const PT={"person":"pessoa","bicycle":"bicicleta","car":"carro","motorcycle":"moto","airplane":"avião","bus":"ônibus","train":"trem","truck":"caminhão","boat":"barco","traffic light":"semáforo","fire hydrant":"hidrante","stop sign":"placa de pare","parking meter":"parquímetro","bench":"banco","bird":"pássaro","cat":"gato","dog":"cachorro","horse":"cavalo","sheep":"ovelha","cow":"vaca","elephant":"elefante","bear":"urso","zebra":"zebra","giraffe":"girafa","backpack":"mochila","umbrella":"guarda-chuva","handbag":"bolsa","tie":"gravata","suitcase":"mala","frisbee":"frisbee","skis":"esquis","snowboard":"snowboard","sports ball":"bola","kite":"pipa","baseball bat":"taco","baseball glove":"luva de beisebol","skateboard":"skate","surfboard":"prancha","tennis racket":"raquete","bottle":"garrafa","wine glass":"taça","cup":"copo","fork":"garfo","knife":"faca","spoon":"colher","bowl":"tigela","banana":"banana","apple":"maçã","sandwich":"sanduíche","orange":"laranja","broccoli":"brócolis","carrot":"cenoura","hot dog":"cachorro-quente","pizza":"pizza","donut":"rosquinha","cake":"bolo","chair":"cadeira","couch":"sofá","potted plant":"planta","bed":"cama","dining table":"mesa","toilet":"vaso sanitário","tv":"TV","laptop":"notebook","mouse":"mouse","remote":"controle remoto","keyboard":"teclado","cell phone":"celular","microwave":"micro-ondas","oven":"forno","toaster":"torradeira","sink":"pia","refrigerator":"geladeira","book":"livro","clock":"relógio","vase":"vaso","scissors":"tesoura","teddy bear":"ursinho","hair drier":"secador","toothbrush":"escova de dentes"};
+const COR=['#ffd83d','#ff6a4d','#5ff0b0','#ff9ed2','#7fd0ff','#ffffff'],cor=n=>COR[[...n].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7)%COR.length];
+const frameBox=()=>{const z=Math.max(W/v.videoWidth,H/v.videoHeight),a=v.videoWidth*z,b=v.videoHeight*z;return{z,a,b,x:(W-a)/2,y:(H-b)/2}};
+/* ---- texto e linhas ---- */
+const pill=(t,x,y,f='#0b1c73',c='#fff',al='left')=>{g.font='700 14px Outfit,system-ui,sans-serif';const w=g.measureText(t).width+14;x=al=='right'?x-w:al=='center'?x-w/2:x;x=Math.max(4,Math.min(W-w-4,x));y=Math.max(12,y);g.fillStyle=f;g.beginPath();if(g.roundRect)g.roundRect(x,y-12,w,24,7);else g.rect(x,y-12,w,24);g.fill();g.fillStyle=c;g.textAlign='left';g.textBaseline='middle';g.fillText(t,x+7,y+1);return w};
+const line=(a,b,c='#ffd83d',w=2)=>{g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.lineCap='round';g.strokeStyle='#0b1c73';g.lineWidth=w+3;g.stroke();g.strokeStyle=c;g.lineWidth=w;g.stroke()};
+const table=r=>{$('data').hidden=!r.length;const h=r.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');if($('data').H!==h)$('data').innerHTML=$('data').H=h};
+/* ---- objetos ---- */
+let objs=[],lastObj=0;
+function objects(T){
+  if(T-lastObj>90&&v.currentTime!=vt){lastObj=T;vt=v.currentTime;ts=Math.max(ts+1,T);const F=frameBox(),old=objs;
+    objs=ready.objetos.detectForVideo(v,ts).detections.map(d=>{const b=d.boundingBox,c=d.categories[0];let x=F.x+b.originX*F.z;const w=b.width*F.z;if(facing=='user')x=W-x-w;
+      const n={k:c.categoryName,s:c.score,x,y:F.y+b.originY*F.z,w,h:b.height*F.z,t:T},o=old.find(o=>o.k==n.k&&!o.used&&Math.hypot(o.x+o.w/2-n.x-n.w/2,o.y+o.h/2-n.y-n.h/2)<Math.max(n.w,n.h)*.5);
+      if(o){o.used=1;for(const q of['x','y','w','h'])n[q]=o[q]+(n[q]-o[q])*.6}return n}).concat(old.filter(o=>!o.used&&T-o.t<250))}
+  for(const o of objs){const c=cor(o.k),L=Math.min(26,o.w/3,o.h/3);
+    for(const[w,f]of[[7,'#0b1c73'],[3.5,c]]){g.beginPath();for(const[X,Y,a,b]of[[o.x,o.y,1,1],[o.x+o.w,o.y,-1,1],[o.x,o.y+o.h,1,-1],[o.x+o.w,o.y+o.h,-1,-1]]){g.moveTo(X+a*L,Y);g.lineTo(X,Y);g.lineTo(X,Y+b*L)}g.lineCap=g.lineJoin='round';g.lineWidth=w;g.strokeStyle=f;g.stroke()}
+    pill((PT[o.k]||o.k)+' '+Math.round(o.s*100)+'%',o.x,o.y-14<12?o.y+16:o.y-14,c,'#0b1c73')}
+  const n={};for(const o of objs)n[o.k]=(n[o.k]||0)+1;table(Object.entries(n).map(([k,q])=>[PT[k]||k,q]));
+  if(T>held)say(objs.length?'':'Procurando objetos. Aponte para as coisas da sala')}
+/* ---- rosto: medidas a partir da íris, que tem uns 11,7 mm em quase todo adulto ---- */
+let pts=null,miss=0,M=null;const eye=document.createElement('canvas'),eg=eye.getContext('2d',{willReadFrequently:true});let cores=[],colorAt=0;
+const sub=(a,b)=>[a.x-b.x,a.y-b.y,a.z-b.z],len=a=>Math.hypot(...a),dist=(a,b)=>len(sub(a,b)),unit=a=>a.map(n=>n/(len(a)||1)),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+function eyeColor(l){ /* média do anel da íris, longe da pupila, do brilho e das pálpebras */
+  const R=[],vw=v.videoWidth,vh=v.videoHeight;for(const[c,ring]of[[468,[469,471]],[473,[474,476]]]){const x=l[c].x*vw,y=l[c].y*vh,r=Math.hypot((l[ring[0]].x-l[ring[1]].x)*vw,(l[ring[0]].y-l[ring[1]].y)*vh)/2;if(r<3)continue;
+    const s=24;eye.width=eye.height=s;eg.drawImage(v,x-r,y-r,2*r,2*r,0,0,s,s);const d=eg.getImageData(0,0,s,s).data;
+    for(let j=0;j<s;j++)for(let i=0;i<s;i++){const u=(i+.5)/s*2-1,w=(j+.5)/s*2-1,q=Math.hypot(u,w);if(q>.5&&q<.85&&w>-.35&&w<.6){const k=(j*s+i)*4;if(d[k]+d[k+1]+d[k+2]<600)R.push([d[k],d[k+1],d[k+2]])}}}
+  if(R.length<30)return null;R.sort((a,b)=>a[0]+a[1]+a[2]-b[0]-b[1]-b[2]);const m=R.slice(R.length*.25|0,R.length*.75|0),[r,gn,b]=[0,1,2].map(i=>m.reduce((a,p)=>a+p[i],0)/m.length);
+  const mx=Math.max(r,gn,b),mn=Math.min(r,gn,b),sat=(mx-mn)/(mx||1),h=mx==mn?0:mx==r?((gn-b)/(mx-mn)*60+360)%360:mx==gn?120+(b-r)/(mx-mn)*60:240+(r-gn)/(mx-mn)*60;
+  if(mx<62)return'escuros';if(h>165&&h<270&&sat>.1)return'azuis';if(sat<.12)return'cinzentos';if(h>58&&h<=165)return'verdes';if(h>32&&mx>115)return'cor de mel';return'castanhos'}
+function face(T){
+  if(v.currentTime!=vt){vt=v.currentTime;ts=Math.max(ts+1,T);const l=ready.rosto.detectForVideo(v,ts).faceLandmarks[0];
+    if(!l){if(++miss>8)pts=M=null}else{miss=0;const F=frameBox(),n=l.map(q=>({x:facing=='user'?W-(F.x+q.x*F.a):F.x+q.x*F.a,y:F.y+q.y*F.b,z:q.z*F.a}));
+      pts=pts&&pts.length==n.length?n.map((q,i)=>({x:pts[i].x+(q.x-pts[i].x)*.65,y:pts[i].y+(q.y-pts[i].y)*.65,z:pts[i].z+(q.z-pts[i].z)*.65})):n;
+      const p=pts,iris=(dist(p[469],p[471])+dist(p[474],p[476]))/2||1,mm=11.7/iris;
+      const s=facing=='user'?-1:1,X=unit([s*(p[454].x-p[234].x),p[454].y-p[234].y,p[454].z-p[234].z]),Y0=unit([s*(p[10].x-p[152].x),p[10].y-p[152].y,p[10].z-p[152].z]),Z=unit(cross(X,Y0));
+      const deg=180/Math.PI,eyeOpen=(a,b,c,d)=>dist(p[a],p[b])/(dist(p[c],p[d])||1),L=eyeOpen(159,145,33,133),R=eyeOpen(386,374,263,362);
+      const N={dist:.82*Math.max(v.videoWidth,v.videoHeight)*F.z*mm/10,pd:dist(p[468],p[473])*mm,brow:dist(p[55],p[285])*mm,nose:dist(p[168],p[2])*mm,mouth:dist(p[61],p[291])*mm,open:dist(p[13],p[14])*mm,face:dist(p[234],p[454])*mm,yaw:Math.atan2(Z[0],Math.abs(Z[2]))*deg,pitch:Math.asin(Math.max(-1,Math.min(1,Z[1])))*deg,roll:Math.atan2(p[263].y-p[33].y,s*(p[263].x-p[33].x))*deg,L,R};
+      if(M)for(const k in N)N[k]=M[k]+(N[k]-M[k])*.25;M=N;
+      if(T-colorAt>400){colorAt=T;const c=eyeColor(l);if(c){cores.push(c);if(cores.length>9)cores.shift()}}}}
+  if(!pts){table([]);if(T>held)say('Mostre o rosto para a câmera');return}
+  const p=pts,c=cores.slice().sort((a,b)=>cores.filter(q=>q==b).length-cores.filter(q=>q==a).length)[0];
+  g.lineWidth=.8;g.strokeStyle='#ffffff88';g.beginPath();if(mesh)for(const e of mesh){const a=p[e.start],b=p[e.end];if(a&&b){g.moveTo(a.x,a.y);g.lineTo(b.x,b.y)}}g.stroke();
+  if(!mesh){g.fillStyle='#ffffffaa';for(const q of p)g.fillRect(q.x-.8,q.y-.8,1.6,1.6)}
+  for(const[k,a,b]of[[468,469,471],[473,474,476]]){g.beginPath();g.arc(p[k].x,p[k].y,dist(p[a],p[b])/2,0,7);g.lineWidth=2.5;g.strokeStyle='#5ff0b0';g.stroke()}
+  const cm=n=>(n/10).toFixed(1).replace('.',',')+' cm',up=(a,d)=>({x:a.x,y:a.y+d}),k=dist(p[234],p[454]);
+  /* cotas desenhadas no rosto, como num desenho técnico */
+  line(p[468],p[473],'#5ff0b0');line(p[55],p[285]);line(p[168],p[2],'#ff9ed2');line(p[61],p[291],'#ff6a4d');
+  const a=up(p[234],0),mid=(i,j)=>({x:(p[i].x+p[j].x)/2,y:(p[i].y+p[j].y)/2});
+  const tag=(q,t,side,dy,f)=>{const e={x:p[1].x+side*k*.66,y:q.y+dy};e.x=Math.max(8,Math.min(W-8,e.x));line(q,e,f,1.5);pill(t,e.x,e.y,f,'#0b1c73',side<0?'right':'left')};
+  const lf=p[33].x<p[263].x?[33,263,70,300]:[263,33,300,70];
+  tag(mid(55,285),'sobrancelhas '+cm(M.brow),1,-k*.42,'#ffd83d');if(c)tag(p[lf[0]],'olhos '+c,-1,-k*.1,'#5ff0b0');
+  tag(mid(468,473),'entre pupilas '+cm(M.pd),1,-k*.12,'#5ff0b0');tag(p[4],'nariz '+cm(M.nose),-1,k*.12,'#ff9ed2');tag(p[291].x>p[61].x?p[291]:p[61],'boca '+cm(M.mouth),1,k*.12,'#ff6a4d');
+  /* seta para onde o rosto aponta */
+  const y=M.yaw/57.3,q=M.pitch/57.3,s=facing=='user'?-1:1,tip={x:p[1].x+s*Math.sin(y)*k*.8,y:p[1].y+Math.sin(q)*k*.8};if(Math.hypot(tip.x-p[1].x,tip.y-p[1].y)>14)line(p[1],tip,'#fff',3);
+  const gr=(n,a,b)=>Math.abs(n)<4?'reto':Math.abs(Math.round(n))+'° '+(n>0?a:b),yy=s*M.yaw;
+  table([['Distância','~'+Math.round(M.dist)+' cm'],['Giro',gr(yy,'direita','esquerda')],['Altura',gr(M.pitch,'para baixo','para cima')],['Inclinação',gr(s*M.roll,'direita','esquerda')],['Olhos',(M.L+M.R)/2<.16?'fechados':'abertos'],['Boca',M.open>6?'aberta '+cm(M.open):'fechada']]);
+  if(T>held)say('')}
+function frame(){
+  requestAnimationFrame(frame);const T=performance.now();g.setTransform(D,0,0,D,0,0);g.fillStyle='#2b1846';g.fillRect(0,0,W,H);
+  if(mode=='home')poster(T);
+  else if(stream&&v.videoWidth){cover(g,W,H);if(ready[what])(what=='rosto'?face:objects)(T)}
+  if(mr){const n=(T-recAt)/1000|0;$('sec').textContent=n+' s';if(n>=60&&mr.state=='recording')mr.stop()}
+}
+/* cena de exemplo da abertura */
+function poster(T){const u=Math.min(W/390,H/780),x=W/2,y=H*.3,e=(X,Y,r,f)=>{g.beginPath();g.arc(x+X*u,y+Y*u,r*u,0,7);g.fillStyle=f;g.fill()},b=(X,Y,w,h,f,r=10)=>{g.fillStyle=f;g.beginPath();if(g.roundRect)g.roundRect(x+X*u,y+Y*u,w*u,h*u,r*u);else g.rect(x+X*u,y+Y*u,w*u,h*u);g.fill()};
+  b(-400,120,800,14,'#ff9ed2',0);b(-400,134,800,400,'#23123b',0);
+  b(-150,40,70,80,'#5ff0b0');g.lineWidth=11*u;g.strokeStyle='#5ff0b0';g.beginPath();g.arc(x-76*u,y+78*u,20*u,-1.4,1.4);g.stroke();
+  b(66,16,60,104,'#ff6a4d',22);b(82,-26,28,50,'#ff6a4d',8);b(80,-36,32,16,'#fff',5);b(66,52,60,34,'#fff',0);
+  e(-10,-104,38,'#ffd83d');b(-14,-70,8,190,'#ffd83d',4);b(-46,108,72,14,'#ffd83d',7);
+  const k=2*Math.sin(T/300);for(const[X,Y,w,h,t,c]of[[-162,28,128,102,'copo 94%','#5ff0b0'],[54,-48,84,178,'garrafa 88%','#ff6a4d']]){const o={x:x+X*u-k,y:y+Y*u-k,w:w*u+2*k,h:h*u+2*k},L=22*u;
+    for(const[l,f]of[[7,'#0b1c73'],[3.5,'#fff']]){g.beginPath();for(const[A,B,p,q]of[[o.x,o.y,1,1],[o.x+o.w,o.y,-1,1],[o.x,o.y+o.h,1,-1],[o.x+o.w,o.y+o.h,-1,-1]]){g.moveTo(A+p*L,B);g.lineTo(A,B);g.lineTo(A,B+q*L)}g.lineWidth=l;g.lineCap=g.lineJoin='round';g.strokeStyle=f;g.stroke()}pill(t,o.x,o.y-16,c,'#0b1c73')}}
+async function use(w){what=w;objs=[];pts=M=null;cores=[];table([]);name('fx',w=='rosto'?'Trocar para objetos':'Trocar para rosto');$('fx').innerHTML=w=='rosto'?ICO:ICR;if(ready[w])return;
+  held=1/0;say('Carregando o reconhecimento de '+w+'. Na primeira vez demora um pouco.');
+  try{await load(w);held=0}catch(e){console.error(e);held=1/0;say('Não consegui carregar o reconhecimento. Confira a internet e recarregue a página.')}}
+const ICO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="M12 8l4 2v4l-4 2-4-2v-4z"/></svg>',ICR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a8 9 0 0 0 0 18a8 9 0 0 0 0-18zM9 10v1M15 10v1M9 15c2 1.6 4 1.6 6 0"/></svg>';
+
+const go=m=>{mode=m;table([]);$('home').hidden=true;$('bar').hidden=false;say('')};
+const stop=()=>{stream&&stream.getTracks().forEach(t=>t.stop());stream=null};
+const WHY={NotAllowedError:'A câmera está bloqueada para este site. Libere nas permissões do navegador e tente de novo. Se abriu o link dentro de outro app, abra no Chrome ou Safari.',
+  NotReadableError:'A câmera está ocupada. Feche outras abas ou apps que usam a câmera e tente de novo.',NotFoundError:'Não achei câmera neste aparelho.',
+  Demora:'A câmera não respondeu. Feche outras abas ou apps que usam a câmera, recarregue e tente de novo.',Sem:'Este navegador não dá acesso à câmera. Abra o link no Chrome ou Safari.'};
+/* pede a câmera. Na troca, o celular às vezes ainda está soltando a anterior: espera e tenta de novo */
+const nap=t=>new Promise(r=>setTimeout(r,t));
+async function ask(swap){const m=navigator.mediaDevices;if(!m||!m.getUserMedia)throw{name:'Sem'};
+  const soft={facingMode:facing,width:{ideal:1280}},hard={facingMode:{exact:facing}};let err;
+  for(const[t,c]of swap?[[250,hard],[700,hard],[1200,{facingMode:facing}]]:[[0,soft],[500,{facingMode:facing}],[900,true]]){await nap(t);
+    try{return await m.getUserMedia({video:c,audio:false})}catch(e){err=e;if(e.name=='NotAllowedError')break}}
+  throw err}
+const late=(p,ms)=>Promise.race([p,new Promise((_,n)=>setTimeout(()=>n({name:'Demora'}),ms))]);
+let turn=0,resume=null;
+async function open(next,swap){
+  const me=++turn;stop();say(swap?'Trocando de câmera…':'Abrindo a câmera. Se o navegador perguntar, toque em permitir.');
+  try{const p=ask(swap);p.then(x=>{if(me!=turn)x.getTracks().forEach(t=>t.stop())},()=>{});
+    const got=await late(p,25000);if(me!=turn)return false;stream=got;v.srcObject=null;v.srcObject=got;await late(v.play(),8000);
+    const f=got.getVideoTracks()[0].getSettings().facingMode;if(f)facing=f;else if(!('ontouchstart'in self))facing='user';vt=-1;go(next);return true}
+  catch(e){if(me!=turn)return false;turn++;console.error(e);stop();if(swap)return false;const t=WHY[e.name]||'A câmera não abriu ('+(e.name||'erro')+'). Recarregue e tente de novo.';
+    mode='home';table([]);$('home').hidden=false;$('bar').hidden=true;say(t);return false}}
+async function camera(){if(await open('hand'))use(facing=='user'?'rosto':'objetos')}
+$('cam').onclick=camera;
+$('fx').onclick=()=>use(what=='rosto'?'objetos':'rosto');
+$('flip').onclick=async()=>{const was=facing;facing=was=='user'?'environment':'user';if(await open('hand',true)){use(facing=='user'?'rosto':'objetos');return}if(stream)return;
+  const t=turn;facing=was;if(await open('hand')&&t+1==turn){held=performance.now()+5000;say('Não consegui trocar de câmera neste aparelho. Continuei com a anterior.')}};
+$('rec').hidden=!(self.MediaRecorder&&c.captureStream);
+$('rec').onclick=()=>{if(mr){mr.stop();return}
+  try{const type=['video/mp4','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t)),st=c.captureStream(30),parts=[];
+  mr=new MediaRecorder(st,type?{mimeType:type,videoBitsPerSecond:5e6}:{});mr.ondataavailable=e=>e.data.size&&parts.push(e.data);
+  mr.onstop=()=>{const b=new Blob(parts,{type:mr.mimeType||type||'video/mp4'});mr=null;st.getTracks().forEach(t=>t.stop());$('rec').classList.remove('on');$('sec').textContent='';name('rec','Gravar');URL.revokeObjectURL(url);url=URL.createObjectURL(b);$('tv').src=url;$('take').hidden=false;$('tv').play().catch(()=>{})};
+  mr.start(1000);recAt=performance.now();$('rec').classList.add('on');name('rec','Parar gravação')}catch(e){mr=null;held=performance.now()+4000;say('Este navegador não deixou gravar.')}};
+$('back').onclick=()=>{$('tv').pause();$('take').hidden=true};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mr)mr.stop();if(stream){resume=mode;stop()}}else if(resume){const m=resume;resume=null;open(m)}});
+frame();
+}
+</script></body></html>
