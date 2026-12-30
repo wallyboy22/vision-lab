@@ -45,7 +45,9 @@ https://wallyboy22.github.io/vision-lab/scanner/
 
 Um raio-x de brincadeira. O crânio encaixa no seu rosto, gira junto com a cabeça e abre a boca quando você abre.
 
-O controle da direita vai entrando: rosto, crânio, cérebro e miolo. O de baixo corta de lado, para ficar metade rosto e metade scanner.
+O controle da direita vai entrando: rosto, músculos da face, músculos da mastigação, crânio, cérebro e miolo. Os olhos seguem a sua íris. O botão de etiqueta mostra os nomes das estruturas. O de baixo corta de lado, para ficar metade rosto e metade scanner.
+
+Os insetos e as centopeias andam por fora e por dentro: entram pela órbita, passam sobre o cérebro e saem pelo nariz ou pela boca. O caminho foi calculado na superfície dos ossos.
 
 Dá para escolher o que tem dentro: um cérebro normal, centopeias, insetos, uma cobra, nada (ou quase nada) ou uma turbina num crânio de aço parafusado.
 
@@ -53,7 +55,7 @@ No miolo aparecem o corpo caloso, os ventrículos (azul), o tálamo (laranja), o
 
 É ilustração. Não mostra nada real de dentro de ninguém e não serve como exame.
 
-Anatomia: BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International. Usei [esta cópia em STL](https://github.com/Kevin-Mattheus-Moerman/BodyParts3D), juntei as peças da cabeça e reduzi de 2 milhões para 300 mil triângulos (`scanner/cabeca.bin`).
+Anatomia: BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International. Usei [esta cópia em STL](https://github.com/Kevin-Mattheus-Moerman/BodyParts3D), juntei as peças da cabeça e reduzi para uns 400 mil triângulos (`scanner/cabeca.bin`).
 
 ## Mapa
 
@@ -85,7 +87,7 @@ As medidas são aproximadas. A escala vem da íris, que tem uns 11,7 mm em quase
 - **MediaPipe Face Landmarker** acha 478 pontos no rosto. Deles saem a posição, o tamanho e o giro da cabeça.
 - **MediaPipe Object Detector**, com o modelo EfficientDet-Lite0, acha os objetos.
 - **geotiff.js** lê só os pedaços do mapa que aparecem na tela, de arquivos de mais de 1 GB.
-- **WebGL** desenha o scanner. Os ossos, o cérebro e as estruturas internas são de um modelo de anatomia real. Os bichos, a cobra e a turbina são fórmulas, calculadas pixel a pixel (`scanner/cabeca.js`).
+- **WebGL** desenha o scanner. Os ossos, o cérebro e as estruturas internas são de um modelo de anatomia real. A cobra e a turbina são fórmulas, calculadas pixel a pixel (`scanner/cabeca.js`).
 - **Canvas** desenha a câmera, o esqueleto da mão e as cordas.
 - **Web Audio** toca as notas, numa escala pentatônica. O som de corda é sintetizado com o algoritmo de Karplus-Strong, e a bateria com osciladores e ruído. Não tem nenhum áudio gravado.
 - **MediaRecorder** grava o que está na tela junto com o som.
